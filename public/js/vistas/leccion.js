@@ -353,6 +353,7 @@
           feedback.innerHTML = `<i class="fas ${respuesta.correct ? 'fa-check-circle' : 'fa-times-circle'}"></i> ${lxEscape(respuesta.explanation || '')}`;
         }
 
+        trackEvent('fin_quiz', { quizId, correct: !!respuesta.correct, lessonCompleted: !!(data.lesson && data.lesson.completed) });
         const lessonNavInfo = document.getElementById('lessonNavInfo');
 
         if (data.lesson && data.lesson.completed) {
@@ -461,6 +462,7 @@
       // Persistencia real: guarda la lección y reconcilia con la API.
       persistLesson(moduleId, lessonIndex).then(async (result) => {
         const lessonNavInfo = document.getElementById('lessonNavInfo');
+        trackEvent('fin_leccion', { curso: moduleId, leccion: lessonIndex, persisted: !!result.persisted, completedNow: !!completedNow });
         if (result.persisted) {
           lessonNavInfo.textContent = 'Lección completada y guardada en la nube.';
         } else if (state.apiOnline) {

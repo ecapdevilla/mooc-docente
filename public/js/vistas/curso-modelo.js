@@ -171,6 +171,7 @@
       state.currentCourse = modId;
       state.currentModule = null;
       saveState();
+      trackEvent('inicio_curso', { curso: modId });
       showView('course');
     };
 

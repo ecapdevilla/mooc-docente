@@ -189,6 +189,32 @@ CREATE TABLE enrollments (
     UNIQUE(usuario_id, curso_id)
 );
 
+-- Pilot / waitlist leads for commercial validation
+CREATE TABLE pilot_leads (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    telefono VARCHAR(50),
+    departamento VARCHAR(100),
+    rol VARCHAR(100),
+    interes VARCHAR(50) NOT NULL DEFAULT 'piloto',
+    rango_precio VARCHAR(50),
+    mensaje TEXT,
+    consentimiento BOOLEAN NOT NULL DEFAULT FALSE,
+    fuente VARCHAR(100),
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Product events for pilot/validation metrics
+CREATE TABLE product_events (
+    id SERIAL PRIMARY KEY,
+    usuario_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    sesion_anonima VARCHAR(100),
+    evento VARCHAR(100) NOT NULL,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Indexes for better performance
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_activo ON users(activo);
@@ -211,6 +237,11 @@ CREATE INDEX idx_question_bank_dificultad ON question_bank(dificultad);
 CREATE INDEX idx_projects_user ON projects(user_id);
 CREATE INDEX idx_projects_course ON projects(course_id);
 CREATE INDEX idx_projects_estado ON projects(estado);
+CREATE INDEX idx_pilot_leads_email ON pilot_leads(email);
+CREATE INDEX idx_pilot_leads_creado_en ON pilot_leads(creado_en DESC);
+CREATE INDEX idx_product_events_evento ON product_events(evento);
+CREATE INDEX idx_product_events_creado_en ON product_events(creado_en DESC);
+CREATE INDEX idx_product_events_usuario ON product_events(usuario_id);
 
 -- Triggers for updated_at columns
 CREATE OR REPLACE FUNCTION update_updated_at_column()

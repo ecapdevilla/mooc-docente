@@ -16,6 +16,18 @@ const showMessage = (message) => {
   element('message').textContent = message;
 };
 
+const trackPilotEvent = (evento, metadata = {}) => {
+  try {
+    const key = 'merito_anon_sid';
+    let sid = localStorage.getItem(key);
+    if (!sid) { sid = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); localStorage.setItem(key, sid); }
+    fetch('/api/v1/events', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ evento, sesion_anonima: sid, metadata })
+    }).catch(() => {});
+  } catch (_) {}
+};
+
 const request = async (path, body) => {
   const response = await fetch(`${API}${path}`, {
     method: body === undefined ? 'GET' : 'POST',
@@ -224,6 +236,7 @@ const startAttempt = async () => {
     element('access').value = '';
     if (!saveAttempt()) return;
     showExam();
+    trackPilotEvent('inicio_diagnostico', { preguntas: state.questions.length });
   } catch (error) {
     showMessage(error.message);
   } finally {
@@ -409,7 +422,18 @@ const renderResult = (rawPayload) => {
   returnLink.href = '/?vista=panel';
   returnLink.textContent = 'Volver a mi panel';
   actions.append(returnLink);
+  const pilotLink = document.createElement('a');
+  pilotLink.className = 'button button-secondary';
+  pilotLink.href = '/#piloto-lista';
+  pilotLink.textContent = 'Quiero participar en el piloto';
+  pilotLink.addEventListener('click', () => trackPilotEvent('clic_cta_piloto', { origen: 'resultado_diagnostico' }));
+  actions.append(pilotLink);
   result.append(actions);
+
+  const wtpNote = document.createElement('p');
+  wtpNote.className = 'result-wtp-note';
+  wtpNote.innerHTML = 'Estamos validando la versión premium. <a href="/#piloto-lista">Cuéntanos cuánto pagarías</a> y te avisamos cuando esté lista.';
+  result.append(wtpNote);
   element('feedback').hidden = false;
   result.focus?.();
 };
@@ -442,6 +466,7 @@ const submitAttempt = async () => {
   try {
     validateResult(payload);
     renderResult(payload);
+    trackPilotEvent('fin_diagnostico', { puntaje: payload.puntaje, total: payload.total });
     sessionStorage.removeItem(STORAGE_KEY);
     element('exam').hidden = true;
   } catch (error) {

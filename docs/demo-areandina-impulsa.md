@@ -62,3 +62,11 @@ Reportar denominadores y datos faltantes; con diez participantes usar cifras des
 6. Para una revisión técnica interna, editor local de borradores e historial; no presentarlo como publicado.
 
 Registrar fecha, rama/deployment, viewport y tipo de dato mostrado. Difuminar correo, token, códigos de acceso y cualquier información personal antes de compartir capturas.
+
+## Kit de evidencia del piloto (2026-12-03)
+
+Para la validación comercial/pedagógica (10 docentes), usar `docs/piloto-evidencia/`:
+- `README.md` (protocolo 2 semanas), `consentimiento.md`, `guion-entrevista.md`, `encuesta-wtp.md`, `plantilla-metricas.csv`, `registro-sesiones.md`, `informe-piloto.md`.
+- La landing captura leads en `/api/v1/pilot/leads` (tabla `pilot_leads`) y eventos de producto en `/api/v1/events` (tabla `product_events`).
+- Migraciones pendientes de aplicar en producción: `20261203_pilot_leads.sql`, `20261203_product_events.sql`.
+- Pricing en landing marcado como "Próximamente / hipótesis a validar"; CTA de lista de espera activo.

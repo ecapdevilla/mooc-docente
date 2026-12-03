@@ -1903,6 +1903,111 @@
     .area-arrow { color: var(--secondary-light); font-size: 0.85rem; opacity: 0.6; transition: var(--t); }
     .area-card:hover .area-arrow { transform: translateX(4px); opacity: 1; }
 
+    /* Pricing / Piloto */
+    .pricing { background: var(--bg-soft); }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+      align-items: stretch;
+    }
+    .pricing-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 1.75rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .pricing-card--featured {
+      border-color: rgba(30, 64, 175, 0.35);
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+    .pricing-card__tag {
+      display: inline-flex;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      background: rgba(30, 64, 175, 0.08);
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+    .pricing-card__head h3 {
+      font-size: 1.3rem;
+      color: var(--dark);
+      margin-bottom: 0.35rem;
+    }
+    .pricing-card__price {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      line-height: 1.1;
+    }
+    .pricing-card__price span { font-size: 0.9rem; font-weight: 600; color: var(--text-soft); }
+    .pricing-card__note { color: var(--text-soft); font-size: 0.88rem; margin-top: 0.35rem; }
+    .pricing-card__list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.65rem; flex: 1; }
+    .pricing-card__list li { display: flex; gap: 0.6rem; align-items: flex-start; color: var(--text); font-size: 0.92rem; }
+    .pricing-card__list i { color: var(--secondary); margin-top: 0.2rem; }
+    .pricing-disclaimer {
+      margin-top: 1.25rem;
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      text-align: center;
+    }
+    .pricing-disclaimer i { color: var(--secondary); margin-right: 0.35rem; }
+    .pilot-lead-box {
+      margin-top: 2rem;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .pilot-lead-box__copy h3 { color: var(--dark); margin-bottom: 0.25rem; font-size: 1.25rem; }
+    .pilot-lead-box__copy p { color: var(--text-soft); margin-bottom: 1rem; }
+    .pilot-lead-form__grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .pilot-lead-form input, .pilot-lead-form select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      font: inherit;
+      background: #fff;
+    }
+    .pilot-lead-consent { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.9rem 0; color: var(--text); font-size: 0.9rem; }
+    .pilot-lead-consent input { margin-top: 0.2rem; }
+    .pilot-lead-actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+    .pilot-lead-status { font-size: 0.9rem; color: var(--text-soft); }
+    .pilot-lead-status.is-ok { color: #166534; }
+    .pilot-lead-status.is-error { color: #b91c1c; }
+    .wtp-banner {
+      margin: 1rem 0;
+      padding: 1rem 1.25rem;
+      border-radius: 14px;
+      border: 1px solid rgba(30,64,175,.18);
+      background: linear-gradient(135deg, rgba(30,64,175,.06), rgba(252,211,77,.12));
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .wtp-banner.hidden { display: none; }
+    .wtp-banner__copy strong { color: var(--dark); display: block; margin-bottom: 0.15rem; }
+    .wtp-banner__copy p { color: var(--text-soft); margin: 0; font-size: 0.92rem; }
+    .wtp-banner__actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    @media (max-width: 980px) { .pricing-grid { grid-template-columns: 1fr; } .pilot-lead-form__grid { grid-template-columns: 1fr; } .wtp-banner { flex-direction: column; align-items: flex-start; } }
+
     /* CTA Final */
     .final-cta { padding: 0 0 5rem; }
 

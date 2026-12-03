@@ -31,6 +31,8 @@ const ARCHIVOS = [
   ['database/migrations/20261102_course_assessment.sql', true],
   ['database/migrations/20261106_lessons_descripcion.sql', true],
   ['database/migrations/20261107_course_badges.sql', true],
+  ['database/migrations/20261203_pilot_leads.sql', true],
+  ['database/migrations/20261203_product_events.sql', true],
 ];
 
 // Códigos de "el objeto ya existe": repetir la preparación no es un error.

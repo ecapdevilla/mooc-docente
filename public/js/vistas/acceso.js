@@ -53,6 +53,8 @@
 
         document.getElementById('registroForm').reset();
         updateNavbar();
+        trackEvent('registro', { fuente: 'landing' });
+        localStorage.setItem('merito_wtp_prompt', '1');
 
         alert(`¡Felicidades ${nombre.split(' ')[0]}! 🎉\n\nTu cuenta está activa y tu progreso se guardará en la nube.`);
 
@@ -123,6 +125,7 @@
 
         closeLogin();
         updateNavbar();
+        trackEvent('login', { fuente: 'landing' });
         showView('dashboard');
       } catch (err) {
         errorBox.textContent = err.status
@@ -144,6 +147,47 @@
         saveState();
         updateNavbar();
         showView('landing');
+      }
+    };
+
+    /* ============================================================
+       LISTA DE ESPERA / PILOTO
+    ============================================================ */
+    window.handlePilotLead = async function (event) {
+      event.preventDefault();
+      const status = document.getElementById('pilotLeadStatus');
+      const btn = event.target.querySelector('button[type="submit"]');
+      const nombre = document.getElementById('leadNombre').value.trim();
+      const email = document.getElementById('leadEmail').value.trim();
+      const telefono = document.getElementById('leadTelefono').value.trim();
+      const interes = document.getElementById('leadInteres').value;
+      const rango_precio = document.getElementById('leadPrecio').value;
+      const rol = document.getElementById('leadRol').value.trim();
+      const consentimiento = document.getElementById('leadConsent').checked;
+
+      if (!nombre || !email || !consentimiento) {
+        status.textContent = 'Completa nombre, correo y consentimiento.';
+        status.className = 'pilot-lead-status is-error';
+        return;
+      }
+
+      btn.disabled = true;
+      status.textContent = 'Enviando...';
+      status.className = 'pilot-lead-status';
+      try {
+        await apiFetch('/pilot/leads', {
+          method: 'POST',
+          body: { nombre, email, telefono, interes, rango_precio, rol, consentimiento, fuente: 'landing_piloto' }
+        });
+        trackEvent('lead_piloto', { interes, rango_precio: rango_precio || null });
+        event.target.reset();
+        status.textContent = '¡Gracias! Te contactaremos para el piloto.';
+        status.className = 'pilot-lead-status is-ok';
+      } catch (err) {
+        status.textContent = err.message || 'No pudimos registrar tu interés. Intenta de nuevo.';
+        status.className = 'pilot-lead-status is-error';
+      } finally {
+        btn.disabled = false;
       }
     };
 

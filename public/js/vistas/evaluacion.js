@@ -447,6 +447,7 @@
           body: { answers }
         });
         assessment.resultado = data;
+        trackEvent('fin_evaluacion', { cursoId: assessment.cursoApi, aprobado: !!(data.attempt && data.attempt.aprobado), puntaje: data.attempt ? data.attempt.puntaje : null });
       } catch (error) {
         const requisitos = error && error.data && error.data.requisitos;
 

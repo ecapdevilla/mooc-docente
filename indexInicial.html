@@ -30,6 +30,7 @@
         <li><a href="#" data-action="show-view" data-view="landing">Inicio</a></li>
         <li><a href="#modulos" data-action="show-view" data-view="dashboard">Cursos</a></li>
         <li><a href="#mi-aprendizaje" data-action="show-view" data-view="dashboard">Mi aprendizaje</a></li>
+        <li><a href="#piloto" data-action="go-pilot-plans">Planes</a></li>
         <li><a href="#" id="adminDiagnosticNav" data-action="show-view" data-view="admin-diagnostic" style="display:none;">Administrar preguntas</a></li>
       </ul>
 
@@ -208,6 +209,106 @@
       </div>
     </section>
 
+    <!-- PILOTO / PLANES -->
+    <section class="section pricing" id="piloto">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Piloto y planes</span>
+          <h2>Empieza gratis, crece con tu preparación</h2>
+          <p>Estamos validando el modelo con docentes reales. Los precios son hipótesis a confirmar con el piloto.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="pricing-card">
+            <div class="pricing-card__head">
+              <p class="pricing-card__tag">Gratis</p>
+              <h3>Explora</h3>
+              <p class="pricing-card__price">$0</p>
+              <p class="pricing-card__note">Para comenzar hoy</p>
+            </div>
+            <ul class="pricing-card__list">
+              <li><i class="fas fa-check" aria-hidden="true"></i> Registro y progreso guardado</li>
+              <li><i class="fas fa-check" aria-hidden="true"></i> Diagnóstico piloto</li>
+              <li><i class="fas fa-check" aria-hidden="true"></i> Acceso a cursos disponibles</li>
+              <li><i class="fas fa-check" aria-hidden="true"></i> Quizzes con retroalimentación</li>
+            </ul>
+            <a href="#registro" class="btn btn-outline btn-block">Crear cuenta gratis</a>
+          </article>
+
+          <article class="pricing-card pricing-card--featured">
+            <div class="pricing-card__head">
+              <p class="pricing-card__tag">Próximamente · Premium</p>
+              <h3>Preparación completa</h3>
+              <p class="pricing-card__price">$199.000 <span>COP / convocatoria (hipótesis)</span></p>
+              <p class="pricing-card__note">Validando precio con docentes · únete a la lista de espera</p>
+            </div>
+            <ul class="pricing-card__list">
+              <li><i class="fas fa-check" aria-hidden="true"></i> Todo lo del plan gratis</li>
+              <li><i class="fas fa-check" aria-hidden="true"></i> Simulacros completos por convocatoria</li>
+              <li><i class="fas fa-check" aria-hidden="true"></i> Analítica por categoría y plan de estudio</li>
+              <li><i class="fas fa-check" aria-hidden="true"></i> Actualizaciones de contenido</li>
+            </ul>
+            <a href="#piloto-lista" class="btn btn-primary btn-block" data-action="track-pilot-cta" data-origen="pricing_card">Quiero ser parte del piloto</a>
+          </article>
+
+          <article class="pricing-card">
+            <div class="pricing-card__head">
+              <p class="pricing-card__tag">Institucional</p>
+              <h3>Facultades y secretarías</h3>
+              <p class="pricing-card__price">Por cohorte</p>
+              <p class="pricing-card__note">Licencias y acompañamiento</p>
+            </div>
+            <ul class="pricing-card__list">
+              <li><i class="fas fa-check" aria-hidden="true"></i> Licencias por grupo/cohorte</li>
+              <li><i class="fas fa-check" aria-hidden="true"></i> Reporte agregado de avance</li>
+              <li><i class="fas fa-check" aria-hidden="true"></i> Acompañamiento de implementación</li>
+              <li><i class="fas fa-check" aria-hidden="true"></i> Contenido adaptado a la institución</li>
+            </ul>
+            <a href="mailto:estiben.capdevilla@gmail.com?subject=Piloto%20institucional%20M%C3%A9ritoDocente" class="btn btn-outline btn-block">Hablar sobre piloto</a>
+          </article>
+        </div>
+
+        <div class="pilot-lead-box" id="piloto-lista">
+          <div class="pilot-lead-box__copy">
+            <h3>Únete a la lista de espera del piloto</h3>
+            <p>Déjanos tus datos y te contactaremos para validar la versión premium y los pilotos institucionales.</p>
+          </div>
+          <form id="pilotLeadForm" class="pilot-lead-form" data-action="handle-pilot-lead">
+            <div class="pilot-lead-form__grid">
+              <input type="text" id="leadNombre" aria-label="Nombre" placeholder="Nombre completo" required>
+              <input type="email" id="leadEmail" aria-label="Correo" placeholder="Correo electrónico" required>
+              <input type="tel" id="leadTelefono" aria-label="Teléfono" placeholder="Celular (opcional)">
+              <select id="leadInteres" aria-label="Interés">
+                <option value="piloto">Quiero participar en el piloto</option>
+                <option value="premium">Me interesa Premium individual</option>
+                <option value="institucional">Soy institución / cohorte</option>
+                <option value="info">Solo quiero información</option>
+              </select>
+              <select id="leadPrecio" aria-label="Rango de precio">
+                <option value="">¿Cuánto pagarías por convocatoria? (opcional)</option>
+                <option value="0-99000">$0 – $99.000 COP</option>
+                <option value="100000-199000">$100.000 – $199.000 COP</option>
+                <option value="200000-349000">$200.000 – $349.000 COP</option>
+                <option value="350000+">$350.000+ COP</option>
+                <option value="solo-gratis">Solo usaría la versión gratis</option>
+              </select>
+              <input type="text" id="leadRol" aria-label="Rol" placeholder="Rol (aspirante, docente, institución...)">
+            </div>
+            <label class="pilot-lead-consent">
+              <input type="checkbox" id="leadConsent" required>
+              <span>Acepto ser contactado/a sobre el piloto y la validación comercial de MéritoDocente.</span>
+            </label>
+            <div class="pilot-lead-actions">
+              <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane" aria-hidden="true"></i> Quiero participar</button>
+              <span class="pilot-lead-status" id="pilotLeadStatus" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
+
+        <p class="pricing-disclaimer"><i class="fas fa-circle-info" aria-hidden="true"></i> MéritoDocente es una herramienta de acompañamiento. No reemplaza información oficial ni garantiza resultados en el concurso. Precios y alcance en validación.</p>
+      </div>
+    </section>
+
     <!-- CTA FINAL -->
     <section class="final-cta">
       <div class="container">
@@ -238,6 +339,8 @@
           </div>
         </div>
 
+        <div id="wtpBanner" class="wtp-banner hidden" aria-live="polite"></div>
+
         <div class="diagnostic-launch" id="diagnosticLaunch">
           <div>
             <h3><i class="fas fa-clipboard-check"></i> Diagnóstico inicial de preparación</h3>
@@ -260,6 +363,18 @@
             <p>Gestiona borradores independientes sin alterar el examen publicado.</p>
           </div>
           <button class="btn btn-primary btn-sm" type="button" data-action="show-view" data-view="admin-diagnostic">Abrir administrador</button>
+        </div>
+
+                <div class="diagnostic-launch" id="plansLaunch">
+          <div>
+            <h3><i class="fas fa-tags"></i> Planes y piloto</h3>
+            <p>Explora el plan gratuito, la versión premium (próximamente, en validación) y opciones institucionales. Déjanos tu interés para priorizar el lanzamiento.</p>
+          </div>
+          <div class="diagnostic-actions">
+            <button class="btn btn-outline btn-sm" type="button" data-action="go-pilot-plans">
+              <i class="fas fa-arrow-right"></i> Ver planes
+            </button>
+          </div>
         </div>
 
         <section class="quiz post-login-quiz hidden" id="postLoginQuizPanel" aria-labelledby="postLoginQuizTitle"></section>

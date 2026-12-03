@@ -43,6 +43,26 @@
       'close-badge-modal': () => closeBadgeModal(),
       'handle-register': (el, event) => handleRegister(event),
       'handle-login': (el, event) => handleLogin(event),
+      'handle-pilot-lead': (el, event) => handlePilotLead(event),
+      'track-pilot-cta': (el) => {
+        trackEvent('clic_cta_piloto', { origen: el.dataset.origen || 'cta' });
+        const target = document.getElementById('piloto-lista');
+        if (target) { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        else { window.location.href = '/#piloto-lista'; }
+      },
+      'go-pilot-plans': () => {
+        trackEvent('ver_planes', { origen: 'nav' });
+        showView('landing');
+        setTimeout(() => {
+          const target = document.getElementById('piloto');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      },
+      'dismiss-wtp-banner': () => {
+        localStorage.removeItem('merito_wtp_prompt');
+        const b = document.getElementById('wtpBanner');
+        if (b) { b.classList.add('hidden'); b.innerHTML = ''; }
+      },
       'open-course': (el) => openCourse(el.dataset.courseId),
       'open-module': (el) => openModule(el.dataset.courseId, accionNumero(el.dataset.moduleId)),
       'open-lesson': (el) => openLesson(el.dataset.courseId, accionNumero(el.dataset.lessonIndex)),

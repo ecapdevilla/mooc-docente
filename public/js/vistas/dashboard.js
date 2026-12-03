@@ -11,7 +11,28 @@
     function renderDashboard() {
       // Bienvenida
       const firstName = state.user?.nombre?.split(' ')[0] || 'docente';
-      document.getElementById('welcomeTitle').textContent = `¡Hola, ${firstName}!`;
+      document.getElementById('welcomeTitle').textContent = `Hola, ${firstName}!`;
+
+      // WTP / piloto banner (post-registro)
+      const wtpBanner = document.getElementById('wtpBanner');
+      if (wtpBanner) {
+        const showWtp = localStorage.getItem('merito_wtp_prompt') === '1';
+        if (showWtp) {
+          wtpBanner.classList.remove('hidden');
+          wtpBanner.innerHTML = `
+            <div class="wtp-banner__copy">
+              <strong>Ayúdanos a validar MéritoDocente</strong>
+              <p>Estamos definiendo la versión premium. Dinos qué te serviría y cuánto pagarías.</p>
+            </div>
+            <div class="wtp-banner__actions">
+              <a href="#piloto-lista" class="btn btn-primary btn-sm" data-action="track-pilot-cta" data-origen="dashboard_wtp">Responder validación</a>
+              <button class="btn btn-ghost btn-sm" data-action="dismiss-wtp-banner">Ahora no</button>
+            </div>`;
+        } else {
+          wtpBanner.classList.add('hidden');
+          wtpBanner.innerHTML = '';
+        }
+      }
 
       // Stats
       const globalPct = getGlobalProgress();

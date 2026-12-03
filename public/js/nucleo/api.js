@@ -49,3 +49,24 @@
       return data;
     }
 
+    function getAnonSessionId() {
+      const key = 'merito_anon_sid';
+      let id = localStorage.getItem(key);
+      if (!id) {
+        id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+        localStorage.setItem(key, id);
+      }
+      return id;
+    }
+
+    function trackEvent(evento, metadata = {}) {
+      try {
+        const body = JSON.stringify({ evento, sesion_anonima: getAnonSessionId(), metadata });
+        const headers = { 'Content-Type': 'application/json' };
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) headers.Authorization = `Bearer ${token}`;
+        // fire-and-forget; never block UX
+        fetch(`${API_BASE}/events`, { method: 'POST', headers, body, keepalive: true }).catch(() => {});
+      } catch (_) { /* no-op */ }
+    }
+

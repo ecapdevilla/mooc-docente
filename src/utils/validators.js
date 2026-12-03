@@ -39,6 +39,19 @@ const progressSchema = Joi.object({
   // descarta por `stripUnknown` y nunca llega a la consulta.
 });
 
+const pilotLeadSchema = Joi.object({
+  nombre: Joi.string().trim().min(3).max(255).required(),
+  email: Joi.string().trim().email().max(255).required(),
+  telefono: Joi.string().trim().pattern(/^\+?[\d\s-]{7,20}$/).allow('', null).optional(),
+  departamento: Joi.string().trim().max(100).allow('', null).optional(),
+  rol: Joi.string().trim().max(100).allow('', null).optional(),
+  interes: Joi.string().valid('piloto', 'premium', 'institucional', 'info').default('piloto'),
+  rango_precio: Joi.string().trim().max(50).allow('', null).optional(),
+  mensaje: Joi.string().trim().max(1000).allow('', null).optional(),
+  consentimiento: Joi.boolean().valid(true).required(),
+  fuente: Joi.string().trim().max(100).allow('', null).optional(),
+});
+
 /**
  * Validar registro de usuario
  */
@@ -69,8 +82,19 @@ const validateProgress = (data) => {
   });
 };
 
+/**
+ * Validar lead de piloto/lista de espera
+ */
+const validatePilotLead = (data) => {
+  return pilotLeadSchema.validate(data, {
+    abortEarly: false,
+    stripUnknown: true,
+  });
+};
+
 module.exports = {
   validateRegister,
   validateLogin,
   validateProgress,
+  validatePilotLead,
 };
