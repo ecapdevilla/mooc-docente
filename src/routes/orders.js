@@ -4,6 +4,7 @@ const router = express.Router();
 const { pool } = require('../config/database');
 const { validateOrder } = require('../utils/validators');
 const { authenticate, authorize } = require('../middleware/auth');
+const { grantPaidAccess } = require('../utils/grantAccess');
 
 const PLANES = {
   diciembre_completo: { nombre: 'Curso completo - Promoción diciembre', monto_cop: 100000 },
@@ -138,7 +139,11 @@ router.post('/wompi/events', async (req, res) => {
        WHERE id = $4`,
       [estado, reference, JSON.stringify({ wompi_transaction: { id: tx.id, status: tx.status, reference, finalized_at: tx.finalized_at || null } }), orderId]
     );
-    return res.status(200).json({ received: true, orderId, estado });
+    let access = null;
+    if (estado === 'pagado') {
+      try { access = await grantPaidAccess(orderId); } catch (e) { console.error('Grant access error:', e); }
+    }
+    return res.status(200).json({ received: true, orderId, estado, access });
   } catch (err) {
     console.error('Wompi webhook error:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });
@@ -197,11 +202,15 @@ router.patch('/:id/status', authenticate, authorize('admin'), async (req, res) =
     }
     const result = await pool.query(
       `UPDATE orders SET estado = $1, referencia_externa = COALESCE($2, referencia_externa), actualizado_en = NOW()
-       WHERE id = $3 RETURNING id, estado, actualizado_en`,
+       WHERE id = $3 RETURNING id, email, plan, estado, actualizado_en`,
       [estado, req.body?.referencia_externa || null, req.params.id]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Orden no encontrada' });
-    return res.json({ message: 'Orden actualizada', order: result.rows[0] });
+    let access = null;
+    if (estado === 'pagado') {
+      try { access = await grantPaidAccess(result.rows[0].id); } catch (e) { console.error('Grant access error:', e); }
+    }
+    return res.json({ message: 'Orden actualizada', order: result.rows[0], access });
   } catch (err) {
     console.error('Order status error:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });

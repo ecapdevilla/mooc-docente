@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { authenticate } = require('../middleware/auth');
 const { validateRegister, validateLogin } = require('../utils/validators');
+const { grantPendingAccessForUser } = require('../utils/grantAccess');
 
 const generateToken = (userId) => {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -41,10 +42,14 @@ router.post('/register', async (req, res) => {
 
     const token = generateToken(result.rows[0].id);
 
+    let accessGranted = null;
+    try { accessGranted = await grantPendingAccessForUser(result.rows[0]); } catch (e) { console.error('Grant pending access error:', e); }
+
     res.status(201).json({
       message: 'Usuario registrado exitosamente',
       user: result.rows[0],
       token,
+      access: accessGranted,
     });
   } catch (err) {
     console.error('❌ Registration error:', err);
