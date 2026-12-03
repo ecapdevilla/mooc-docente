@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const { pool } = require('../config/database');
 const { validateOrder } = require('../utils/validators');
@@ -10,19 +11,45 @@ const PLANES = {
   institucional: { nombre: 'Institucional', monto_cop: 0 },
 };
 
-function paymentInfo(plan, orderId) {
-  const link = process.env.PAYMENT_LINK_DICIEMBRE || process.env.WOMPI_PAYMENT_LINK || '';
+function wompiCheckoutUrl(order) {
+  const pub = process.env.WOMPI_PUBLIC_KEY;
+  const integrity = process.env.WOMPI_INTEGRITY_SECRET;
+  if (!pub || !integrity) return null;
+  const amountInCents = Number(order.monto_cop) * 100;
+  const currency = 'COP';
+  const reference = `MD-ORDER-${order.id}-${Date.now()}`;
+  const signature = crypto.createHash('sha256').update(`${reference}${amountInCents}${currency}${integrity}`).digest('hex');
+  const base = process.env.WOMPI_ENV === 'production' ? 'https://checkout.wompi.co/p/' : 'https://checkout.wompi.co/p/';
+  const redirect = process.env.WOMPI_REDIRECT_URL || `${process.env.APP_BASE_URL || 'https://mooc-docente.vercel.app'}/#/dashboard?pago=resultado`;
+  const params = new URLSearchParams({
+    'public-key': pub,
+    'currency': currency,
+    'amount-in-cents': String(amountInCents),
+    'reference': reference,
+    'signature:integrity': signature,
+    'redirect-url': redirect,
+    'customer-data:email': order.email,
+    'customer-data:full-name': order.nombre,
+  });
+  return { url: `${base}?${params.toString()}`, reference };
+}
+
+function paymentInfo(plan, order) {
+  const wompi = wompiCheckoutUrl(order);
+  const link = wompi?.url || process.env.PAYMENT_LINK_DICIEMBRE || process.env.WOMPI_PAYMENT_LINK || '';
   const nequi = process.env.PAYMENT_NEQUI || '';
   const bancolombia = process.env.PAYMENT_BANCOLOMBIA || '';
   const whatsapp = process.env.PAYMENT_WHATSAPP || '573176910596';
-  const msg = encodeURIComponent(`Hola, quiero confirmar mi pago del pedido #${orderId} (${PLANES[plan]?.nombre || plan}) en MéritoDocente.`);
+  const msg = encodeURIComponent(`Hola, quiero confirmar mi pago del pedido #${order.id} (${PLANES[plan]?.nombre || plan}) en MéritoDocente.`);
   return {
     link: link || null,
+    reference: wompi?.reference || null,
+    provider: wompi ? 'wompi' : (link ? 'link' : 'manual'),
     nequi: nequi || null,
     bancolombia: bancolombia || null,
     whatsapp: `https://wa.me/${whatsapp}?text=${msg}`,
     instrucciones: link
-      ? 'Completa el pago en el enlace seguro. Luego envíanos el comprobante por WhatsApp para activar tu acceso.'
+      ? 'Completa el pago en el enlace seguro. Al confirmarse, activaremos tu acceso.'
       : 'Realiza la transferencia por Nequi/Bancolombia o escríbenos por WhatsApp para recibir el enlace de pago. Envía el comprobante para activar tu acceso.',
   };
 }
@@ -58,13 +85,62 @@ router.post('/', async (req, res) => {
     );
 
     const order = result.rows[0];
+    const payment = paymentInfo(plan, order);
+    if (payment.reference) {
+      await pool.query(
+        `UPDATE orders SET referencia_externa = $1, metadata = metadata || $2::jsonb, actualizado_en = NOW() WHERE id = $3`,
+        [payment.reference, JSON.stringify({ wompi_reference: payment.reference }), order.id]
+      );
+    }
     return res.status(201).json({
       message: 'Orden creada. Completa el pago para activar tu acceso.',
       order,
-      payment: paymentInfo(plan, order.id),
+      payment,
     });
   } catch (err) {
     console.error('Order create error:', err);
+    return res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/**
+ * @route   POST /api/v1/orders/wompi/events
+ * @desc    Webhook de eventos Wompi (confirmación de pago)
+ * @access  Public (verificado por checksum)
+ */
+router.post('/wompi/events', async (req, res) => {
+  try {
+    const event = req.body || {};
+    const secret = process.env.WOMPI_EVENTS_SECRET;
+    if (secret && event.signature?.checksum && event.signature?.properties && event.data) {
+      const props = event.signature.properties;
+      const values = props.map((prop) => prop.split('.').reduce((acc, k) => acc?.[k], event));
+      const toSign = `${values.join('')}${event.timestamp}${secret}`;
+      const checksum = crypto.createHash('sha256').update(toSign).digest('hex');
+      if (checksum !== event.signature.checksum) {
+        return res.status(400).json({ error: 'Firma inválida' });
+      }
+    }
+
+    const tx = event.data?.transaction;
+    if (!tx) return res.status(200).json({ received: true });
+    const reference = String(tx.reference || '');
+    const status = String(tx.status || '').toUpperCase();
+    const orderMatch = reference.match(/^MD-ORDER-(\d+)-/);
+    if (!orderMatch) return res.status(200).json({ received: true, ignored: 'no-order-ref' });
+
+    const orderId = Number(orderMatch[1]);
+    const estado = status === 'APPROVED' ? 'pagado' : (status === 'DECLINED' || status === 'ERROR' || status === 'VOIDED' ? 'fallido' : 'pendiente');
+    await pool.query(
+      `UPDATE orders
+       SET estado = $1, referencia_externa = COALESCE($2, referencia_externa),
+           metadata = metadata || $3::jsonb, actualizado_en = NOW()
+       WHERE id = $4`,
+      [estado, reference, JSON.stringify({ wompi_transaction: { id: tx.id, status: tx.status, reference, finalized_at: tx.finalized_at || null } }), orderId]
+    );
+    return res.status(200).json({ received: true, orderId, estado });
+  } catch (err) {
+    console.error('Wompi webhook error:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
