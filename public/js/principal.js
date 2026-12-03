@@ -44,6 +44,10 @@
       document.getElementById('loginModal').addEventListener('click', (e) => {
         if (e.target.id === 'loginModal') closeLogin();
       });
+      const checkoutModal = document.getElementById('checkoutModal');
+      if (checkoutModal) checkoutModal.addEventListener('click', (e) => {
+        if (e.target.id === 'checkoutModal') closeCheckout();
+      });
       document.addEventListener('keydown', handleModalKeyboard);
 
       console.log('🚀 MéritoDocente v1.0 · listo');

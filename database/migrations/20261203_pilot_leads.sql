@@ -1,4 +1,4 @@
-﻿-- Captura de leads del piloto / lista de espera comercial.
+-- Captura de leads del piloto / lista de espera comercial.
 -- Aditiva e idempotente. No modifica datos existentes.
 BEGIN;
 

@@ -191,3 +191,126 @@
       }
     };
 
+
+
+    /* ============================================================
+       CHECKOUT / PAGO
+    ============================================================ */
+    window.openCheckout = function (plan = 'diciembre_completo') {
+      const modal = document.getElementById('checkoutModal');
+      if (!modal) return;
+      document.getElementById('checkoutPlan').value = plan || 'diciembre_completo';
+      const status = document.getElementById('checkoutStatus');
+      const info = document.getElementById('checkoutPaymentInfo');
+      if (status) { status.textContent = ''; status.className = 'pilot-lead-status'; }
+      if (info) { info.innerHTML = ''; info.classList.add('hidden'); }
+      const btn = document.getElementById('checkoutSubmitBtn');
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-lock" aria-hidden="true"></i> Continuar al pago'; }
+      if (state.user) {
+        const n = document.getElementById('checkoutNombre');
+        const e = document.getElementById('checkoutEmail');
+        if (n && !n.value) n.value = state.user.nombre || '';
+        if (e && !e.value) e.value = state.user.email || '';
+      }
+      modal.classList.add('show');
+      trackEvent('clic_cta_piloto', { origen: 'checkout', plan });
+    };
+
+    window.closeCheckout = function () {
+      const modal = document.getElementById('checkoutModal');
+      if (modal) modal.classList.remove('show');
+    };
+
+    window.handleCheckout = async function (event) {
+      event.preventDefault();
+      const status = document.getElementById('checkoutStatus');
+      const info = document.getElementById('checkoutPaymentInfo');
+      const btn = document.getElementById('checkoutSubmitBtn');
+      const nombre = document.getElementById('checkoutNombre').value.trim();
+      const email = document.getElementById('checkoutEmail').value.trim();
+      const telefono = document.getElementById('checkoutTelefono').value.trim();
+      const metodo_pago = document.getElementById('checkoutMetodo').value;
+      const plan = document.getElementById('checkoutPlan').value || 'diciembre_completo';
+      if (!nombre || !email) {
+        status.textContent = 'Completa nombre y correo.';
+        status.className = 'pilot-lead-status is-error';
+        return;
+      }
+      btn.disabled = true;
+      status.textContent = 'Creando tu orden...';
+      status.className = 'pilot-lead-status';
+      info.innerHTML = ''; info.classList.add('hidden');
+      try {
+        const res = await apiFetch('/orders', { method: 'POST', body: { nombre, email, telefono, plan, metodo_pago } });
+        trackEvent('lead_piloto', { interes: 'compra', plan, metodo_pago });
+        status.textContent = `Orden #${res.order.id} creada. Completa el pago para activar tu acceso.`;
+        status.className = 'pilot-lead-status is-ok';
+        const p = res.payment || {};
+        const links = [];
+        if (p.link) links.push(`<a class="btn btn-primary btn-block" href="${p.link}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Pagar ahora</a>`);
+        if (p.whatsapp) links.push(`<a class="btn btn-outline btn-block" href="${p.whatsapp}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Enviar comprobante por WhatsApp</a>`);
+        const manual = [];
+        if (p.nequi) manual.push(`<li><strong>Nequi:</strong> ${p.nequi}</li>`);
+        if (p.bancolombia) manual.push(`<li><strong>Bancolombia:</strong> ${p.bancolombia}</li>`);
+        info.innerHTML = `<div class="checkout-payment-box"><p>${p.instrucciones || ''}</p>${manual.length ? `<ul>${manual.join('')}</ul>` : ''}<div class="checkout-payment-actions">${links.join('')}</div></div>`;
+        info.classList.remove('hidden');
+        btn.innerHTML = '<i class="fas fa-check"></i> Orden creada';
+      } catch (err) {
+        status.textContent = err.message || 'No pudimos crear la orden. Intenta de nuevo.';
+        status.className = 'pilot-lead-status is-error';
+        btn.disabled = false;
+      }
+    };
+
+    window.handleVirtualClassInterest = async function (event) {
+      event.preventDefault();
+      const form = event.target;
+      const status = form.querySelector('.pilot-lead-status');
+      const btn = form.querySelector('button[type="submit"]');
+      const nombre = form.querySelector('[name="nombre"]').value.trim();
+      const email = form.querySelector('[name="email"]').value.trim();
+      const telefono = (form.querySelector('[name="telefono"]')?.value || '').trim();
+      if (!nombre || !email) {
+        if (status) { status.textContent = 'Completa nombre y correo.'; status.className = 'pilot-lead-status is-error'; }
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (status) { status.textContent = 'Registrando...'; status.className = 'pilot-lead-status'; }
+      try {
+        await apiFetch('/virtual-classes/interest', { method: 'POST', body: { nombre, email, telefono } });
+        trackEvent('lead_piloto', { interes: 'clase_virtual' });
+        form.reset();
+        if (status) { status.textContent = '¡Listo! Te avisaremos de la próxima clase virtual semanal.'; status.className = 'pilot-lead-status is-ok'; }
+      } catch (err) {
+        if (status) { status.textContent = err.message || 'No pudimos registrar tu interés.'; status.className = 'pilot-lead-status is-error'; }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.handleVirtualClassRegister = async function (event, el) {
+      event.preventDefault();
+      const form = event.target;
+      const classId = el?.dataset?.classId || form.dataset.classId;
+      const status = form.querySelector('.pilot-lead-status');
+      const btn = form.querySelector('button[type="submit"]');
+      const nombre = form.querySelector('[name="nombre"]').value.trim();
+      const email = form.querySelector('[name="email"]').value.trim();
+      const telefono = (form.querySelector('[name="telefono"]')?.value || '').trim();
+      if (!nombre || !email) {
+        if (status) { status.textContent = 'Completa nombre y correo.'; status.className = 'pilot-lead-status is-error'; }
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (status) { status.textContent = 'Registrando...'; status.className = 'pilot-lead-status'; }
+      try {
+        await apiFetch(`/virtual-classes/${classId}/register`, { method: 'POST', body: { nombre, email, telefono } });
+        trackEvent('lead_piloto', { interes: 'clase_virtual', classId });
+        form.reset();
+        if (status) { status.textContent = 'Inscripción registrada. Te contactaremos con el enlace de la clase.'; status.className = 'pilot-lead-status is-ok'; }
+      } catch (err) {
+        if (status) { status.textContent = err.message || 'No pudimos registrar tu inscripción.'; status.className = 'pilot-lead-status is-error'; }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };

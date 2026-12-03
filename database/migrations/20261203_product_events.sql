@@ -1,4 +1,4 @@
-﻿-- Eventos de producto para métricas de piloto/validación.
+-- Eventos de producto para métricas de piloto/validación.
 -- Aditiva e idempotente. No guarda PII sensible; metadata es JSON acotado por la app.
 BEGIN;
 

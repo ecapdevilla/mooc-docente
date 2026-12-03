@@ -44,6 +44,11 @@
       'handle-register': (el, event) => handleRegister(event),
       'handle-login': (el, event) => handleLogin(event),
       'handle-pilot-lead': (el, event) => handlePilotLead(event),
+      'open-checkout': (el) => openCheckout(el?.dataset?.plan || 'diciembre_completo'),
+      'close-checkout': () => closeCheckout(),
+      'handle-checkout': (el, event) => handleCheckout(event),
+      'register-virtual-class': (el, event) => handleVirtualClassRegister(event, el),
+      'register-virtual-interest': (el, event) => handleVirtualClassInterest(event),
       'track-pilot-cta': (el) => {
         trackEvent('clic_cta_piloto', { origen: el.dataset.origen || 'cta' });
         const target = document.getElementById('piloto-lista');

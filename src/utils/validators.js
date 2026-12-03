@@ -82,6 +82,21 @@ const validateProgress = (data) => {
   });
 };
 
+const orderSchema = Joi.object({
+  nombre: Joi.string().trim().min(3).max(255).required(),
+  email: Joi.string().trim().email().max(255).required(),
+  telefono: Joi.string().trim().pattern(/^\+?[\d\s-]{7,20}$/).allow('', null).optional(),
+  plan: Joi.string().valid('diciembre_completo', 'premium', 'institucional').default('diciembre_completo'),
+  metodo_pago: Joi.string().valid('wompi', 'nequi', 'transferencia', 'manual').allow('', null).optional(),
+  mensaje: Joi.string().trim().max(1000).allow('', null).optional(),
+});
+
+const virtualClassRegistrationSchema = Joi.object({
+  nombre: Joi.string().trim().min(3).max(255).required(),
+  email: Joi.string().trim().email().max(255).required(),
+  telefono: Joi.string().trim().pattern(/^\+?[\d\s-]{7,20}$/).allow('', null).optional(),
+});
+
 /**
  * Validar lead de piloto/lista de espera
  */
@@ -92,9 +107,19 @@ const validatePilotLead = (data) => {
   });
 };
 
+const validateOrder = (data) => {
+  return orderSchema.validate(data, { abortEarly: false, stripUnknown: true });
+};
+
+const validateVirtualClassRegistration = (data) => {
+  return virtualClassRegistrationSchema.validate(data, { abortEarly: false, stripUnknown: true });
+};
+
 module.exports = {
   validateRegister,
   validateLogin,
   validateProgress,
   validatePilotLead,
+  validateOrder,
+  validateVirtualClassRegistration,
 };

@@ -3425,3 +3425,23 @@
       border: 2px solid #F1F5FA;
     }
     ::-webkit-scrollbar-thumb:hover { background: #9DB0CC; }
+
+
+/* ============================================================
+   PROMOCIÓN DICIEMBRE / CHECKOUT / CLASE VIRTUAL
+   ============================================================ */
+.checkout-modal { max-width: 560px; }
+.checkout-payment-info { margin-top: .75rem; }
+.checkout-payment-box { background: rgba(20,40,75,.04); border: 1px solid rgba(20,40,75,.12); border-radius: 12px; padding: 1rem; }
+.checkout-payment-box p { margin: 0 0 .75rem; color: #334155; font-size: .95rem; }
+.checkout-payment-box ul { margin: 0 0 .75rem; padding-left: 1.1rem; color: #334155; }
+.checkout-payment-actions { display: grid; gap: .5rem; }
+.checkout-payment-actions .btn { text-decoration: none; }
+
+.virtual-class-section { padding: 4rem 0; background: linear-gradient(180deg, #f8fafc 0%, #eef4ff 100%); }
+.virtual-class-card { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; background: #fff; border: 1px solid rgba(20,40,75,.1); border-radius: 16px; padding: 2rem; box-shadow: 0 8px 30px rgba(20,40,75,.06); }
+.virtual-class-card__info h3 { margin: 0 0 1rem; color: #14284b; font-size: 1.35rem; }
+.virtual-class-form { display: grid; gap: .75rem; align-content: start; }
+.virtual-class-form .form-input { width: 100%; padding: .75rem 1rem; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; }
+.virtual-class-form .form-input:focus { outline: 2px solid rgba(37,99,235,.25); border-color: #2563eb; }
+@media (max-width: 768px) { .virtual-class-card { grid-template-columns: 1fr; padding: 1.25rem; } }

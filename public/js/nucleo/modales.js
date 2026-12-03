@@ -43,6 +43,7 @@
       if (event.key === 'Escape') {
         event.preventDefault();
         if (modal.id === 'loginModal') closeLogin();
+        else if (modal.id === 'checkoutModal') closeCheckout();
         else closeBadgeModal();
         return;
       }

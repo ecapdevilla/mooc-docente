@@ -27,6 +27,8 @@ const adminPilotDiagnosticRoutes = require('./routes/admin-pilot-diagnostic');
 const pilotDiagnosticRoutes = require('./routes/diagnostico-piloto');
 const pilotRoutes = require('./routes/pilot');
 const eventsRoutes = require('./routes/events');
+const ordersRoutes = require('./routes/orders');
+const virtualClassesRoutes = require('./routes/virtual-classes');
 
 // Security headers
 const app = express();
@@ -101,6 +103,8 @@ app.use('/api/v1/ping', require('./routes/ping'));
 app.use('/api/v1/diagnostico-piloto', pilotDiagnosticRoutes);
 app.use('/api/v1/pilot', pilotRoutes);
 app.use('/api/v1/events', eventsRoutes);
+app.use('/api/v1/orders', ordersRoutes);
+app.use('/api/v1/virtual-classes', virtualClassesRoutes);
 
 // Verificación rápida de que la API (o la función serverless) está en línea.
 // `commit` es el marcador de despliegue: el runtime de Vercel expone el SHA de
