@@ -23,7 +23,7 @@ describe('Pilot leads', () => {
       email,
       telefono: '3001234567',
       interes: 'premium',
-      rango_precio: '100000-199000',
+      rango_precio: '50000-99000',
       consentimiento: true,
       fuente: 'test'
     });

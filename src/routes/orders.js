@@ -7,7 +7,7 @@ const { authenticate, authorize } = require('../middleware/auth');
 const { grantPaidAccess } = require('../utils/grantAccess');
 
 const PLANES = {
-  diciembre_completo: { nombre: 'Curso completo - Promoción diciembre', monto_cop: 100000 },
+  diciembre_completo: { nombre: 'Curso completo - Promoción lanzamiento', monto_cop: 50000 },
   premium: { nombre: 'Preparación completa', monto_cop: 199000 },
   institucional: { nombre: 'Institucional', monto_cop: 0 },
 };

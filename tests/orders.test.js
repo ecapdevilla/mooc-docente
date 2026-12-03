@@ -29,7 +29,7 @@ describe('Orders', () => {
     expect(res.status).toBe(201);
     expect(res.body.order).toBeDefined();
     expect(res.body.order.estado).toBe('pendiente');
-    expect(Number(res.body.order.monto_cop)).toBe(100000);
+    expect(Number(res.body.order.monto_cop)).toBe(50000);
     expect(res.body.payment).toBeDefined();
   });
 
