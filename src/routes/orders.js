@@ -69,6 +69,31 @@ router.post('/', async (req, res) => {
     const monto = PLANES[plan].monto_cop;
     const usuarioId = req.user?.id || null;
 
+    // Promoción lanzamiento: primeros 100 registrados en la plataforma.
+    if (plan === 'diciembre_completo') {
+      const promoLimit = Number(process.env.PROMO_FIRST_USERS_LIMIT || 100);
+      const totalUsers = await pool.query('SELECT COUNT(*)::int AS c FROM users');
+      const total = totalUsers.rows[0]?.c || 0;
+      const userByEmail = await pool.query(
+        'SELECT id FROM users WHERE LOWER(email)=LOWER($1) ORDER BY id ASC LIMIT 1',
+        [value.email.toLowerCase()]
+      );
+      let eligible = total <= promoLimit;
+      if (!eligible && userByEmail.rows[0]) {
+        const rank = await pool.query(
+          'SELECT COUNT(*)::int AS c FROM users WHERE id <= $1',
+          [userByEmail.rows[0].id]
+        );
+        eligible = (rank.rows[0]?.c || promoLimit + 1) <= promoLimit;
+      }
+      if (!eligible) {
+        return res.status(409).json({
+          error: `La promoción de lanzamiento está disponible solo para los primeros ${promoLimit} registrados en la plataforma.`,
+          code: 'PROMO_LIMIT_REACHED'
+        });
+      }
+    }
+
     const result = await pool.query(
       `INSERT INTO orders (usuario_id, nombre, email, telefono, plan, monto_cop, estado, metodo_pago, metadata)
        VALUES ($1,$2,$3,$4,$5,$6,'pendiente',$7,$8::jsonb)
@@ -146,6 +171,24 @@ router.post('/wompi/events', async (req, res) => {
     return res.status(200).json({ received: true, orderId, estado, access });
   } catch (err) {
     console.error('Wompi webhook error:', err);
+    return res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/**
+ * @route   GET /api/v1/orders/promo-status
+ * @desc    Estado de la promoción de lanzamiento
+ * @access  Public
+ */
+router.get('/promo-status', async (req, res) => {
+  try {
+    const limit = Number(process.env.PROMO_FIRST_USERS_LIMIT || 100);
+    const total = await pool.query('SELECT COUNT(*)::int AS c FROM users');
+    const registered = total.rows[0]?.c || 0;
+    const remaining = Math.max(0, limit - registered);
+    return res.json({ active: remaining > 0, limit, registered, remaining });
+  } catch (err) {
+    console.error('Promo status error:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
