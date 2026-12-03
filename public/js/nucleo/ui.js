@@ -20,9 +20,12 @@
       }
 
       // Un usuario con sesión no necesita volver a la landing de matrícula:
-      // se le mantiene en su área de aprendizaje.
+      // se le mantiene en su área de aprendizaje, excepto cuando navega a Planes.
       if (view === 'landing' && state.user) {
-        view = 'dashboard';
+        const hash = (location.hash || '').toLowerCase();
+        if (hash !== '#/planes' && hash !== '#/piloto') {
+          view = 'dashboard';
+        }
       }
 
       document.getElementById('view-landing').classList.add('hidden');

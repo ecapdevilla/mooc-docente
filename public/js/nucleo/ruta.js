@@ -36,6 +36,7 @@
     const RUTA_INICIO = '#/';
     const RUTA_ACCESO = '#/acceso';
     const RUTA_DASHBOARD = '#/dashboard';
+    const RUTA_PLANES = '#/planes';
     const RUTA_DIAGNOSTICO = '#/diagnostico';
     const RUTA_ADMIN_DIAGNOSTICO = '#/admin/diagnostico';
 
@@ -309,6 +310,15 @@
         return;
       }
 
+      if (seccion === 'planes' || seccion === 'piloto') {
+        showView('landing');
+        setTimeout(() => {
+          const target = document.getElementById('piloto');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+        return;
+      }
+
       if (seccion === 'dashboard') {
         if (exigirSesion()) showView('dashboard');
         return;
@@ -430,8 +440,11 @@
       }
 
       if (view === 'landing') {
-        // `#/acceso` es la landing con el formulario a la vista: se conserva.
-        if (rutaActual() !== RUTA_ACCESO) reemplazarRuta(RUTA_INICIO);
+        const actual = rutaActual();
+        // `#/acceso` conserva el formulario visible; `#/planes` conserva el scroll a planes.
+        if (actual !== RUTA_ACCESO && actual !== RUTA_PLANES && actual !== '#/piloto') {
+          reemplazarRuta(RUTA_INICIO);
+        }
         return;
       }
 

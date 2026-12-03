@@ -47,16 +47,19 @@
       'track-pilot-cta': (el) => {
         trackEvent('clic_cta_piloto', { origen: el.dataset.origen || 'cta' });
         const target = document.getElementById('piloto-lista');
-        if (target) { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-        else { window.location.href = '/#piloto-lista'; }
+        if (target && !target.closest('.hidden')) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          location.hash = '#/planes';
+          setTimeout(() => {
+            const t = document.getElementById('piloto-lista');
+            if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 120);
+        }
       },
       'go-pilot-plans': () => {
         trackEvent('ver_planes', { origen: 'nav' });
-        showView('landing');
-        setTimeout(() => {
-          const target = document.getElementById('piloto');
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 60);
+        location.hash = '#/planes';
       },
       'dismiss-wtp-banner': () => {
         localStorage.removeItem('merito_wtp_prompt');
