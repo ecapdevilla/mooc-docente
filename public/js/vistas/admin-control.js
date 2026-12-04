@@ -17,9 +17,11 @@ async function loadAdminControl() {
   if (notice) { notice.textContent = 'Cargando datos...'; notice.className = 'admin-notice'; }
   try {
     const p = adminControlState.pages;
+    const leadQ = encodeURIComponent(adminControlState.leadQ || '');
+    const leadEstado = encodeURIComponent(adminControlState.leadEstado || '');
     const [dash, leads, orders, users, enrollments, audit] = await Promise.all([
       apiFetch('/admin/dashboard'),
-      apiFetch(`/admin/leads?page=${p.leads}&limit=50`),
+      apiFetch(`/admin/leads?page=${p.leads}&limit=50&q=${leadQ}&estado=${leadEstado}`),
       apiFetch(`/admin/orders?page=${p.orders}&limit=50`),
       apiFetch(`/admin/users?page=${p.users}&limit=50`),
       apiFetch(`/admin/enrollments?page=${p.enrollments}&limit=50`),
@@ -104,8 +106,9 @@ function renderAcLeads(leads){
   const filtered = acFilterLeads(leads);
   const q = acEsc(adminControlState.leadQ||'');
   const est = adminControlState.leadEstado||'';
+  const total = adminControlState.data?.leadsTotal ?? leads.length;
   return `<div class="ac-toolbar">
-    <span>${filtered.length} de ${leads.length} registros</span>
+    <span>${filtered.length} en esta página · ${total} total</span>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
       <input class="ac-inline-select" style="min-width:220px" placeholder="Buscar nombre, email, teléfono..." value="${q}" data-action="admin-lead-search" />
       <select class="ac-inline-select" data-action="admin-lead-filter">
@@ -215,27 +218,24 @@ window.adminLeadNote = async function(id){
   try { await apiFetch(`/admin/leads/${id}`, { method:'PATCH', body:{ notas_seguimiento: notas } }); await loadAdminControl(); }
   catch(e){ alert(e.message || 'No se pudo guardar la nota'); }
 };
-window.adminLeadSearch = function(value){
-  adminControlState.leadQ = value || '';
-  const active = document.activeElement;
-  const selStart = active?.selectionStart, selEnd = active?.selectionEnd;
-  renderAdminControl();
-  const input = document.querySelector('[data-action="admin-lead-search"]');
-  if (input) { input.focus(); try { input.setSelectionRange(selStart, selEnd); } catch {} }
-};
-window.adminLeadFilter = function(value){ adminControlState.leadEstado = value || ''; renderAdminControl(); };
+window.adminLeadSearch = function(value){ acSearchRender('leadQ', value, '[data-action="admin-lead-search"]', 'leads'); };
+window.adminLeadFilter = function(value){ adminControlState.leadEstado = value || ''; adminControlState.pages.leads = 1; loadAdminControl(); };
 window.adminLeadsExport = function(){
   const rows = acFilterLeads(adminControlState.data?.leads || []);
   if (!rows.length) return alert('No hay leads para exportar.');
   acExportCsv(rows, 'meritodocente-leads.csv');
 };
-function acSearchRender(key, value, selector) {
+function acSearchRender(key, value, selector, serverKey) {
   adminControlState[key] = value || '';
   const active = document.activeElement;
   const selStart = active?.selectionStart, selEnd = active?.selectionEnd;
   renderAdminControl();
   const input = document.querySelector(selector);
   if (input) { input.focus(); try { input.setSelectionRange(selStart, selEnd); } catch {} }
+  if (serverKey) {
+    clearTimeout(adminControlState._searchTimer);
+    adminControlState._searchTimer = setTimeout(() => { adminControlState.pages[serverKey] = 1; loadAdminControl(); }, 350);
+  }
 }
 window.adminOrderSearch = function(v){ acSearchRender('orderQ', v, '[data-action="admin-order-search"]'); };
 window.adminOrderFilter = function(v){ adminControlState.orderEstado = v || ''; renderAdminControl(); };
