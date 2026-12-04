@@ -1,5 +1,7 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
+const leadLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 15, standardHeaders: true, legacyHeaders: false, message: { error: 'Demasiados intentos. Intenta más tarde.' } });
 const { pool } = require('../config/database');
 const { validatePilotLead } = require('../utils/validators');
 const { notifyAdmin } = require('../utils/notify');
@@ -9,7 +11,7 @@ const { notifyAdmin } = require('../utils/notify');
  * @desc    Registrar interés en piloto/lista de espera (validación comercial)
  * @access  Public
  */
-router.post('/leads', async (req, res) => {
+router.post('/leads', leadLimiter, async (req, res) => {
   try {
     const { error, value } = validatePilotLead(req.body);
     if (error) {

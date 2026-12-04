@@ -112,10 +112,12 @@ router.patch('/leads/:id', async (req, res) => {
 router.get('/orders', async (req, res) => {
   try {
     const estado = String(req.query.estado || '').trim();
+    const q = String(req.query.q || '').trim().toLowerCase();
     const { page, limit, offset } = pageParams(req, 200);
     const params = [];
     const where = [];
     if (estado) { params.push(estado); where.push(`o.estado = $${params.length}`); }
+    if (q) { params.push(`%${q}%`); where.push(`(LOWER(o.nombre) LIKE $${params.length} OR LOWER(o.email) LIKE $${params.length} OR LOWER(COALESCE(o.telefono,'')) LIKE $${params.length} OR CAST(o.id AS TEXT) LIKE $${params.length})`); }
     const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
     const count = await pool.query(`SELECT COUNT(*)::int AS total FROM orders o ${whereSql}`, params);
     params.push(limit); params.push(offset);
@@ -139,6 +141,14 @@ router.get('/orders', async (req, res) => {
  */
 router.get('/enrollments', async (req, res) => {
   try {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const { page, limit, offset } = pageParams(req, 200);
+    const params = [];
+    const where = [];
+    if (q) { params.push(`%${q}%`); where.push(`(LOWER(u.nombre) LIKE $${params.length} OR LOWER(u.email) LIKE $${params.length} OR LOWER(c.titulo) LIKE $${params.length})`); }
+    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const count = await pool.query(`SELECT COUNT(*)::int AS total FROM enrollments e JOIN users u ON u.id=e.usuario_id JOIN courses c ON c.id=e.curso_id ${whereSql}`, params);
+    params.push(limit); params.push(offset);
     const { rows } = await pool.query(
       `SELECT e.id, e.usuario_id, u.nombre, u.email, u.telefono, u.fecha_registro AS usuario_creado_en,
               e.curso_id, c.titulo AS curso_titulo, e.fecha_inscripcion, e.progreso_total,
@@ -146,9 +156,11 @@ router.get('/enrollments', async (req, res) => {
        FROM enrollments e
        JOIN users u ON u.id = e.usuario_id
        JOIN courses c ON c.id = e.curso_id
-       ORDER BY e.fecha_inscripcion DESC LIMIT 300`
+       ${whereSql}
+       ORDER BY e.fecha_inscripcion DESC LIMIT $${params.length-1} OFFSET $${params.length}`,
+      params
     );
-    res.json({ enrollments: rows });
+    res.json({ enrollments: rows, total: count.rows[0].total, page, limit });
   } catch (err) {
     console.error('Admin enrollments error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
@@ -160,14 +172,20 @@ router.get('/enrollments', async (req, res) => {
  */
 router.get('/users', async (req, res) => {
   try {
+    const q = String(req.query.q || '').trim().toLowerCase();
     const { page, limit, offset } = pageParams(req, 200);
-    const count = await pool.query('SELECT COUNT(*)::int AS total FROM users');
+    const params = [];
+    const where = [];
+    if (q) { params.push(`%${q}%`); where.push(`(LOWER(u.nombre) LIKE $${params.length} OR LOWER(u.email) LIKE $${params.length} OR LOWER(COALESCE(u.telefono,'')) LIKE $${params.length})`); }
+    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const count = await pool.query(`SELECT COUNT(*)::int AS total FROM users u ${whereSql}`, params);
+    params.push(limit); params.push(offset);
     const { rows } = await pool.query(
       `SELECT u.id, u.nombre, u.email, u.telefono, u.departamento, u.rol, u.activo, u.fecha_registro,
               (SELECT COUNT(*)::int FROM enrollments e WHERE e.usuario_id=u.id) AS inscripciones,
               EXISTS(SELECT 1 FROM orders o WHERE LOWER(o.email)=LOWER(u.email) AND o.estado='pagado') AS tiene_pago
-       FROM users u ORDER BY fecha_registro DESC LIMIT $1 OFFSET $2`,
-      [limit, offset]
+       FROM users u ${whereSql} ORDER BY fecha_registro DESC LIMIT $${params.length-1} OFFSET $${params.length}`,
+      params
     );
     res.json({ users: rows, total: count.rows[0].total, page, limit });
   } catch (err) {
@@ -213,6 +231,38 @@ router.put('/users/:id', async (req, res) => {
     res.json({ user: rows[0], message: 'Usuario actualizado' });
   } catch (err) {
     console.error('Error updating user:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+function toCsv(rows) {
+  const cols = Object.keys(rows[0] || { id: '' });
+  const esc = (v) => '"' + String(v == null ? '' : (typeof v === 'object' ? JSON.stringify(v) : v)).replace(/"/g, '""') + '"';
+  return [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+}
+
+/**
+ * GET /api/v1/admin/export/:entity
+ */
+router.get('/export/:entity', async (req, res) => {
+  try {
+    const entity = String(req.params.entity || '');
+    const map = {
+      leads: 'SELECT id,nombre,email,telefono,interes,rango_precio,estado_seguimiento,notas_seguimiento,fuente,consentimiento,creado_en FROM pilot_leads ORDER BY creado_en DESC LIMIT 5000',
+      orders: 'SELECT id,usuario_id,nombre,email,telefono,plan,monto_cop,estado,metodo_pago,referencia_externa,creado_en,actualizado_en FROM orders ORDER BY creado_en DESC LIMIT 5000',
+      users: 'SELECT id,nombre,email,telefono,departamento,rol,activo,fecha_registro FROM users ORDER BY fecha_registro DESC LIMIT 5000',
+      enrollments: `SELECT e.id,e.usuario_id,u.nombre,u.email,e.curso_id,c.titulo AS curso_titulo,e.fecha_inscripcion,e.progreso_total FROM enrollments e JOIN users u ON u.id=e.usuario_id JOIN courses c ON c.id=e.curso_id ORDER BY e.fecha_inscripcion DESC LIMIT 5000`,
+      audit: 'SELECT a.id,a.admin_id,a.entidad,a.entidad_id,a.accion,a.detalle,a.creado_en FROM admin_audit_log a ORDER BY a.creado_en DESC LIMIT 5000',
+    };
+    const sql = map[entity];
+    if (!sql) return res.status(400).json({ error: 'Entidad inválida' });
+    const { rows } = await pool.query(sql);
+    const csv = toCsv(rows);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="meritodocente-${entity}.csv"`);
+    return res.send('\uFEFF' + csv);
+  } catch (err) {
+    console.error('Admin export error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });

@@ -17,14 +17,13 @@ async function loadAdminControl() {
   if (notice) { notice.textContent = 'Cargando datos...'; notice.className = 'admin-notice'; }
   try {
     const p = adminControlState.pages;
-    const leadQ = encodeURIComponent(adminControlState.leadQ || '');
-    const leadEstado = encodeURIComponent(adminControlState.leadEstado || '');
+    const q = (k) => encodeURIComponent(adminControlState[k] || '');
     const [dash, leads, orders, users, enrollments, audit] = await Promise.all([
       apiFetch('/admin/dashboard'),
-      apiFetch(`/admin/leads?page=${p.leads}&limit=50&q=${leadQ}&estado=${leadEstado}`),
-      apiFetch(`/admin/orders?page=${p.orders}&limit=50`),
-      apiFetch(`/admin/users?page=${p.users}&limit=50`),
-      apiFetch(`/admin/enrollments?page=${p.enrollments}&limit=50`),
+      apiFetch(`/admin/leads?page=${p.leads}&limit=50&q=${q('leadQ')}&estado=${q('leadEstado')}`),
+      apiFetch(`/admin/orders?page=${p.orders}&limit=50&q=${q('orderQ')}&estado=${q('orderEstado')}`),
+      apiFetch(`/admin/users?page=${p.users}&limit=50&q=${q('userQ')}`),
+      apiFetch(`/admin/enrollments?page=${p.enrollments}&limit=50&q=${q('enrQ')}`),
       apiFetch(`/admin/audit?page=${p.audit}&limit=50`).catch(() => ({ audit: [], total:0, page:1, limit:50 })),
     ]);
     adminControlState.data = {
@@ -149,7 +148,8 @@ function renderAcOrders(orders){
   const est = adminControlState.orderEstado || '';
   let filtered = acFilterRows(orders, q, ['id','nombre','email','plan','estado','metodo_pago']);
   if (est) filtered = filtered.filter(o => o.estado === est);
-  return `<div class="ac-toolbar"><span>${filtered.length} de ${orders.length} órdenes</span>
+  const total = adminControlState.data?.ordersTotal ?? orders.length;
+  return `<div class="ac-toolbar"><span>${filtered.length} en esta página · ${total} total</span>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
       <input class="ac-inline-select" style="min-width:220px" placeholder="Buscar orden, nombre, email..." value="${acEsc(q)}" data-action="admin-order-search" />
       <select class="ac-inline-select" data-action="admin-order-filter">
@@ -174,7 +174,8 @@ function renderAcOrdersTable(orders, compact, skipEmpty){
 function renderAcUsers(users){
   const q = adminControlState.userQ || '';
   const filtered = acFilterRows(users, q, ['nombre','email','telefono','rol']);
-  return `<div class="ac-toolbar"><span>${filtered.length} de ${users.length} usuarios</span>
+  const total = adminControlState.data?.usersTotal ?? users.length;
+  return `<div class="ac-toolbar"><span>${filtered.length} en esta página · ${total} total</span>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
       <input class="ac-inline-select" style="min-width:220px" placeholder="Buscar nombre, email, teléfono..." value="${acEsc(q)}" data-action="admin-user-search" />
       <button class="btn btn-outline btn-sm" type="button" data-action="admin-users-export">Exportar CSV</button>
@@ -187,7 +188,8 @@ function renderAcUsers(users){
 function renderAcEnrollments(rows){
   const q = adminControlState.enrQ || '';
   const filtered = acFilterRows(rows, q, ['nombre','email','curso_titulo']);
-  return `<div class="ac-toolbar"><span>${filtered.length} de ${rows.length} inscripciones</span>
+  const total = adminControlState.data?.enrollmentsTotal ?? rows.length;
+  return `<div class="ac-toolbar"><span>${filtered.length} en esta página · ${total} total</span>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
       <input class="ac-inline-select" style="min-width:220px" placeholder="Buscar usuario, email, curso..." value="${acEsc(q)}" data-action="admin-enr-search" />
       <button class="btn btn-outline btn-sm" type="button" data-action="admin-enrollments-export">Exportar CSV</button>
@@ -220,11 +222,16 @@ window.adminLeadNote = async function(id){
 };
 window.adminLeadSearch = function(value){ acSearchRender('leadQ', value, '[data-action="admin-lead-search"]', 'leads'); };
 window.adminLeadFilter = function(value){ adminControlState.leadEstado = value || ''; adminControlState.pages.leads = 1; loadAdminControl(); };
-window.adminLeadsExport = function(){
-  const rows = acFilterLeads(adminControlState.data?.leads || []);
-  if (!rows.length) return alert('No hay leads para exportar.');
-  acExportCsv(rows, 'meritodocente-leads.csv');
-};
+async function acExportServer(entity) {
+  try {
+    const token = localStorage.getItem('auth_token');
+    const res = await fetch(`/api/v1/admin/export/${entity}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!res.ok) throw new Error('No se pudo exportar');
+    const blob = await res.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `meritodocente-${entity}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  } catch (e) { alert(e.message || 'Error exportando'); }
+}
+window.adminLeadsExport = function(){ acExportServer('leads'); };
 function acSearchRender(key, value, selector, serverKey) {
   adminControlState[key] = value || '';
   const active = document.activeElement;
@@ -237,14 +244,14 @@ function acSearchRender(key, value, selector, serverKey) {
     adminControlState._searchTimer = setTimeout(() => { adminControlState.pages[serverKey] = 1; loadAdminControl(); }, 350);
   }
 }
-window.adminOrderSearch = function(v){ acSearchRender('orderQ', v, '[data-action="admin-order-search"]'); };
-window.adminOrderFilter = function(v){ adminControlState.orderEstado = v || ''; renderAdminControl(); };
-window.adminOrdersExport = function(){ const rows = acFilterRows(adminControlState.data?.orders||[], adminControlState.orderQ, ['id','nombre','email','plan','estado','metodo_pago']).filter(o=>!adminControlState.orderEstado||o.estado===adminControlState.orderEstado); if(!rows.length) return alert('No hay órdenes.'); acExportCsv(rows,'meritodocente-orders.csv'); };
-window.adminUserSearch = function(v){ acSearchRender('userQ', v, '[data-action="admin-user-search"]'); };
-window.adminUsersExport = function(){ const rows = acFilterRows(adminControlState.data?.users||[], adminControlState.userQ, ['nombre','email','telefono','rol']); if(!rows.length) return alert('No hay usuarios.'); acExportCsv(rows,'meritodocente-users.csv'); };
-window.adminEnrSearch = function(v){ acSearchRender('enrQ', v, '[data-action="admin-enr-search"]'); };
-window.adminEnrollmentsExport = function(){ const rows = acFilterRows(adminControlState.data?.enrollments||[], adminControlState.enrQ, ['nombre','email','curso_titulo']); if(!rows.length) return alert('No hay inscripciones.'); acExportCsv(rows,'meritodocente-enrollments.csv'); };
-window.adminAuditExport = function(){ const rows = adminControlState.data?.audit||[]; if(!rows.length) return alert('No hay auditoría.'); acExportCsv(rows,'meritodocente-audit.csv'); };
+window.adminOrderSearch = function(v){ acSearchRender('orderQ', v, '[data-action="admin-order-search"]', 'orders'); };
+window.adminOrderFilter = function(v){ adminControlState.orderEstado = v || ''; adminControlState.pages.orders = 1; loadAdminControl(); };
+window.adminOrdersExport = function(){ acExportServer('orders'); };
+window.adminUserSearch = function(v){ acSearchRender('userQ', v, '[data-action="admin-user-search"]', 'users'); };
+window.adminUsersExport = function(){ acExportServer('users'); };
+window.adminEnrSearch = function(v){ acSearchRender('enrQ', v, '[data-action="admin-enr-search"]', 'enrollments'); };
+window.adminEnrollmentsExport = function(){ acExportServer('enrollments'); };
+window.adminAuditExport = function(){ acExportServer('audit'); };
 window.adminPageChange = async function(key, page){ if (!adminControlState.pages[key]) return; adminControlState.pages[key] = Math.max(1, parseInt(page,10)||1); await loadAdminControl(); };
 function acShowDetail(title, obj) {
   const modal = document.getElementById('adminDetailModal');

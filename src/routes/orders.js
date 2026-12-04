@@ -1,6 +1,8 @@
 const express = require('express');
 const crypto = require('crypto');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
+const orderCreateLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Demasiados intentos. Intenta más tarde.' } });
 const { pool } = require('../config/database');
 const { validateOrder } = require('../utils/validators');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -61,7 +63,7 @@ function paymentInfo(plan, order) {
  * @desc    Crear orden de compra (promoción/plan)
  * @access  Public
  */
-router.post('/', async (req, res) => {
+router.post('/', orderCreateLimiter, async (req, res) => {
   try {
     const { error, value } = validateOrder(req.body);
     if (error) return res.status(400).json({ error: error.details[0].message });

@@ -1,5 +1,7 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
+const eventLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { error: 'Demasiados intentos. Intenta más tarde.' } });
 const jwt = require('jsonwebtoken');
 const { pool } = require('../config/database');
 
@@ -36,7 +38,7 @@ function optionalUserId(req) {
  * @desc    Registrar evento de producto (métricas piloto/validación)
  * @access  Public (auth opcional)
  */
-router.post('/', async (req, res) => {
+router.post('/', eventLimiter, async (req, res) => {
   try {
     const { evento, sesion_anonima, metadata } = req.body || {};
     if (!evento || typeof evento !== 'string' || !ALLOWED_EVENTS.has(evento)) {

@@ -1,5 +1,7 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
+const vcLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Demasiados intentos. Intenta más tarde.' } });
 const { pool } = require('../config/database');
 const { validateVirtualClassRegistration } = require('../utils/validators');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -31,7 +33,7 @@ router.get('/', async (req, res) => {
  * @desc    Inscribirse a clase virtual semanal
  * @access  Public
  */
-router.post('/:id/register', async (req, res) => {
+router.post('/:id/register', vcLimiter, async (req, res) => {
   try {
     const { error, value } = validateVirtualClassRegistration(req.body);
     if (error) return res.status(400).json({ error: error.details[0].message });
@@ -79,7 +81,7 @@ router.post('/:id/register', async (req, res) => {
  * @desc    Registrar interés en clase virtual semanal (sin clase específica)
  * @access  Public
  */
-router.post('/interest', async (req, res) => {
+router.post('/interest', vcLimiter, async (req, res) => {
   try {
     const { error, value } = validateVirtualClassRegistration(req.body);
     if (error) return res.status(400).json({ error: error.details[0].message });
