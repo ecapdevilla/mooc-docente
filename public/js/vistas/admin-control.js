@@ -47,11 +47,11 @@ function renderAdminControl() {
   if (!root || !adminControlState.data) return;
   const d = adminControlState.data;
   const tab = adminControlState.tab;
-  const tabs = [['resumen','Resumen'],['leads','Interesados'],['orders','Pagos/Órdenes'],['users','Usuarios'],['enrollments','Matriculados'],['audit','Auditoría']];
+  const tabs = [['resumen','Resumen','fa-chart-pie'],['leads','Interesados','fa-user-clock'],['orders','Pagos / Órdenes','fa-credit-card'],['users','Usuarios','fa-users'],['enrollments','Matriculados','fa-graduation-cap'],['audit','Auditoría','fa-shield-alt']];
   root.innerHTML = `
     <div class="ac-tabs">
-      ${tabs.map(([k,l])=>`<button class="ac-tab ${tab===k?'is-active':''}" data-action="admin-control-tab" data-tab="${k}" type="button">${l}</button>`).join('')}
-      <button class="btn btn-outline btn-sm" data-action="admin-control-refresh" type="button"><i class="fas fa-sync-alt"></i> Actualizar</button>
+      ${tabs.map(([k,l,icon])=>`<button class="ac-tab ${tab===k?'is-active':''}" data-action="admin-control-tab" data-tab="${k}" type="button"><i class="fas ${icon}" aria-hidden="true"></i> ${l}</button>`).join('')}
+      <button class="btn btn-outline btn-sm ac-tabs__refresh" data-action="admin-control-refresh" type="button"><i class="fas fa-sync-alt"></i> Actualizar</button>
     </div>
     <div class="ac-panel">${renderAdminControlTab(tab, d)}</div>`;
 }
@@ -69,18 +69,18 @@ function renderAdminControlTab(tab, d) {
 function renderAcResumen(dash) {
   const u=dash.users||{}, l=dash.leads||{}, o=dash.orders||{}, e=dash.enrollments||{}, p=dash.promo||{};
   const cards = [
-    ['Usuarios registrados', u.total||0, `${u.activos||0} activos · ${u.nuevos_7d||0} nuevos (7d)`],
-    ['Interesados / leads', l.total||0, `${l.nuevos||0} nuevos · ${l.contactados||0} contactados`],
-    ['Órdenes', o.total||0, `${o.pagadas||0} pagadas · ${o.pendientes||0} pendientes · ${o.fallidas||0} fallidas`],
-    ['Ingresos confirmados', `$${(o.ingresos_cop||0).toLocaleString('es-CO')}`, 'COP por órdenes pagadas'],
-    ['Matriculados', e.usuarios_matriculados||0, `${e.total_inscripciones||0} inscripciones a cursos`],
-    ['Cupo promo 100', `${p.remaining||0} disponibles`, `${p.registered||0} registrados de ${p.limit||100}`],
+    ['Usuarios registrados', u.total||0, `${u.activos||0} activos · ${u.nuevos_7d||0} nuevos (7d)`, 'fa-users'],
+    ['Interesados / leads', l.total||0, `${l.nuevos||0} nuevos · ${l.contactados||0} contactados`, 'fa-user-clock'],
+    ['Órdenes', o.total||0, `${o.pagadas||0} pagadas · ${o.pendientes||0} pendientes · ${o.fallidas||0} fallidas`, 'fa-credit-card'],
+    ['Ingresos confirmados', `$${(o.ingresos_cop||0).toLocaleString('es-CO')}`, 'COP por órdenes pagadas', 'fa-coins'],
+    ['Matriculados', e.usuarios_matriculados||0, `${e.total_inscripciones||0} inscripciones a cursos`, 'fa-graduation-cap'],
+    ['Cupo promo 100', `${p.remaining||0} disponibles`, `${p.registered||0} registrados de ${p.limit||100}`, 'fa-ticket-alt'],
   ];
   return `
-    <div class="ac-cards">${cards.map(([t,v,s])=>`<article class="ac-card"><p class="ac-card__label">${acEsc(t)}</p><p class="ac-card__value">${acEsc(v)}</p><p class="ac-card__sub">${acEsc(s)}</p></article>`).join('')}</div>
+    <div class="ac-cards">${cards.map(([t,v,s,icon])=>`<article class="ac-card"><p class="ac-card__label"><i class="fas ${icon||'fa-chart-bar'}" aria-hidden="true"></i> ${acEsc(t)}</p><p class="ac-card__value">${acEsc(v)}</p><p class="ac-card__sub">${acEsc(s)}</p></article>`).join('')}</div>
     <div class="ac-grid-2">
-      <section class="ac-section"><h4>Últimos interesados</h4>${renderAcLeadsTable((dash.recent?.leads)||[], true)}</section>
-      <section class="ac-section"><h4>Últimas órdenes</h4>${renderAcOrdersTable((dash.recent?.orders)||[], true)}</section>
+      <section class="ac-section"><h4><i class="fas fa-user-clock" aria-hidden="true"></i> Últimos interesados</h4>${renderAcLeadsTable((dash.recent?.leads)||[], true)}</section>
+      <section class="ac-section"><h4><i class="fas fa-credit-card" aria-hidden="true"></i> Últimas órdenes</h4>${renderAcOrdersTable((dash.recent?.orders)||[], true)}</section>
     </div>`;
 }
 
@@ -108,8 +108,8 @@ function renderAcLeads(leads){
   const total = adminControlState.data?.leadsTotal ?? leads.length;
   return `<div class="ac-toolbar">
     <span>${filtered.length} en esta página · ${total} total</span>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-      <input class="ac-inline-select" style="min-width:220px" placeholder="Buscar nombre, email, teléfono..." value="${q}" data-action="admin-lead-search" />
+    <div class="ac-toolbar-actions">
+      <input class="ac-input" placeholder="Buscar nombre, email, teléfono..." value="${q}" data-action="admin-lead-search" />
       <select class="ac-inline-select" data-action="admin-lead-filter">
         <option value="">Todos los estados</option>
         ${['nuevo','contactado','calificado','cerrado','no_interesado'].map(s=>`<option value="${s}" ${s===est?'selected':''}>${s}</option>`).join('')}
@@ -122,9 +122,9 @@ function renderAcLeads(leads){
     <td>${acFmtDate(l.creado_en)}</td><td>${acEsc(l.nombre)}</td><td>${acEsc(l.email)}</td><td>${acEsc(l.telefono||'—')}</td>
     <td>${acEsc(l.interes||'—')}</td>
     <td>${acBadge(l.estado_seguimiento||'nuevo', 'ac-badge--'+(l.estado_seguimiento||'nuevo'))}</td>
-    <td title="${acEsc(l.notas_seguimiento||'')}">${acEsc((l.notas_seguimiento||'—').slice(0,40))}${(l.notas_seguimiento||'').length>40?'…':''}</td>
+    <td title="${acEsc(l.notas_seguimiento||'—').slice(0,40))}${(l.notas_seguimiento||'').length>40?'…':''}</td>
     <td>${acEsc(l.fuente||'—')}</td>
-    <td style="white-space:nowrap"><button class="btn btn-outline btn-sm" type="button" data-action="admin-lead-detail" data-id="${l.id}">Ver</button>
+    <td class="ac-action-cell"><button class="btn btn-outline btn-sm" type="button" data-action="admin-lead-detail" data-id="${l.id}">Ver</button>
     <select class="ac-inline-select" data-action="admin-lead-status" data-id="${l.id}">
       ${['nuevo','contactado','calificado','cerrado','no_interesado'].map(s=>`<option value="${s}" ${s===l.estado_seguimiento?'selected':''}>${s}</option>`).join('')}
     </select>
@@ -134,7 +134,7 @@ function renderAcLeads(leads){
 function renderAcLeadsTable(leads, compact){
   if(!leads.length) return '<p class="ac-empty">Sin registros.</p>';
   return `<div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Nombre</th><th>Interés</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>
-  ${leads.map(l=>`<tr><td>${acEsc(l.nombre)}</td><td>${acEsc(l.interes||'')}</td><td>${acBadge(l.estado_seguimiento||'nuevo','ac-badge--'+(l.estado_seguimiento||'nuevo'))}</td><td>${acFmtDate(l.creado_en)}</td></tr>`).join('')}
+  ${leads.map(l=>`<tr><td>${acEsc(l.nombre)}</td><td>${acEsc(l.interes||'—')}</td><td>${acBadge(l.estado_seguimiento||'nuevo','ac-badge--'+(l.estado_seguimiento||'nuevo'))}</td><td>${acFmtDate(l.creado_en)}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
 
@@ -150,8 +150,8 @@ function renderAcOrders(orders){
   if (est) filtered = filtered.filter(o => o.estado === est);
   const total = adminControlState.data?.ordersTotal ?? orders.length;
   return `<div class="ac-toolbar"><span>${filtered.length} en esta página · ${total} total</span>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-      <input class="ac-inline-select" style="min-width:220px" placeholder="Buscar orden, nombre, email..." value="${acEsc(q)}" data-action="admin-order-search" />
+    <div class="ac-toolbar-actions">
+      <input class="ac-input" placeholder="Buscar orden, nombre, email..." value="${acEsc(q)}" data-action="admin-order-search" />
       <select class="ac-inline-select" data-action="admin-order-filter">
         <option value="">Todos</option>
         ${['pendiente','pagado','fallido','cancelado'].map(s=>`<option value="${s}" ${s===est?'selected':''}>${s}</option>`).join('')}
@@ -166,7 +166,7 @@ function renderAcOrdersTable(orders, compact, skipEmpty){
     const acceso = o.metadata?.access_granted ? acBadge('Otorgado','ac-badge--pagado') : acBadge('Pendiente','ac-badge--nuevo');
     return `<tr><td>#${o.id}</td><td>${acFmtDate(o.creado_en)}</td><td>${acEsc(o.nombre)}</td><td>${acEsc(o.email)}</td><td>${acEsc(o.plan)}</td><td>$${Number(o.monto_cop||0).toLocaleString('es-CO')}</td>
     <td>${acBadge(o.estado,'ac-badge--'+o.estado)}</td>
-    ${compact?'':`<td>${acceso}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-outline" type="button" data-action="admin-order-detail" data-id="${o.id}">Ver</button> ${o.estado!=='pagado'?`<button class="btn btn-sm btn-outline" data-action="admin-order-paid" data-id="${o.id}">Marcar pagado</button>`:''}</td>`}
+    ${compact?'':`<td>${acceso}</td><td class="ac-action-cell"><button class="btn btn-sm btn-outline" type="button" data-action="admin-order-detail" data-id="${o.id}">Ver</button>${o.estado!=='pagado'?`<button class="btn btn-sm btn-primary" data-action="admin-order-paid" data-id="${o.id}">Marcar pagado</button>`:''}</td>`}
     </tr>`;}).join('')}
   </tbody></table></div>`;
 }
@@ -176,8 +176,8 @@ function renderAcUsers(users){
   const filtered = acFilterRows(users, q, ['nombre','email','telefono','rol']);
   const total = adminControlState.data?.usersTotal ?? users.length;
   return `<div class="ac-toolbar"><span>${filtered.length} en esta página · ${total} total</span>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-      <input class="ac-inline-select" style="min-width:220px" placeholder="Buscar nombre, email, teléfono..." value="${acEsc(q)}" data-action="admin-user-search" />
+    <div class="ac-toolbar-actions">
+      <input class="ac-input" placeholder="Buscar nombre, email, teléfono..." value="${acEsc(q)}" data-action="admin-user-search" />
       <button class="btn btn-outline btn-sm" type="button" data-action="admin-users-export">Exportar CSV</button>
     </div></div>
   <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Rol</th><th>Inscripciones</th><th>Pago</th></tr></thead><tbody>
@@ -190,8 +190,8 @@ function renderAcEnrollments(rows){
   const filtered = acFilterRows(rows, q, ['nombre','email','curso_titulo']);
   const total = adminControlState.data?.enrollmentsTotal ?? rows.length;
   return `<div class="ac-toolbar"><span>${filtered.length} en esta página · ${total} total</span>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-      <input class="ac-inline-select" style="min-width:220px" placeholder="Buscar usuario, email, curso..." value="${acEsc(q)}" data-action="admin-enr-search" />
+    <div class="ac-toolbar-actions">
+      <input class="ac-input" placeholder="Buscar usuario, email, curso..." value="${acEsc(q)}" data-action="admin-enr-search" />
       <button class="btn btn-outline btn-sm" type="button" data-action="admin-enrollments-export">Exportar CSV</button>
     </div></div>
   <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Usuario</th><th>Email</th><th>Curso</th><th>Progreso</th><th>Pago</th></tr></thead><tbody>
