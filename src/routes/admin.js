@@ -160,6 +160,25 @@ router.get('/users', async (req, res) => {
 });
 
 /**
+ * GET /api/v1/admin/audit
+ */
+router.get('/audit', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT a.id, a.admin_id, u.nombre AS admin_nombre, u.email AS admin_email,
+              a.entidad, a.entidad_id, a.accion, a.detalle, a.creado_en
+       FROM admin_audit_log a
+       LEFT JOIN users u ON u.id = a.admin_id
+       ORDER BY a.creado_en DESC LIMIT 200`
+    );
+    res.json({ audit: rows });
+  } catch (err) {
+    console.error('Admin audit error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/**
  * PUT /api/v1/admin/users/:id
  */
 router.put('/users/:id', async (req, res) => {
