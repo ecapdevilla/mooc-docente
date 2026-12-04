@@ -109,7 +109,8 @@ function renderAcLeads(leads){
     <td>${acBadge(l.estado_seguimiento||'nuevo', 'ac-badge--'+(l.estado_seguimiento||'nuevo'))}</td>
     <td title="${acEsc(l.notas_seguimiento||'')}">${acEsc((l.notas_seguimiento||'—').slice(0,40))}${(l.notas_seguimiento||'').length>40?'…':''}</td>
     <td>${acEsc(l.fuente||'—')}</td>
-    <td style="white-space:nowrap"><select class="ac-inline-select" data-action="admin-lead-status" data-id="${l.id}">
+    <td style="white-space:nowrap"><button class="btn btn-outline btn-sm" type="button" data-action="admin-lead-detail" data-id="${l.id}">Ver</button>
+    <select class="ac-inline-select" data-action="admin-lead-status" data-id="${l.id}">
       ${['nuevo','contactado','calificado','cerrado','no_interesado'].map(s=>`<option value="${s}" ${s===l.estado_seguimiento?'selected':''}>${s}</option>`).join('')}
     </select>
     <button class="btn btn-outline btn-sm" type="button" data-action="admin-lead-note" data-id="${l.id}">Nota</button></td></tr>`).join('') || '<tr><td colspan="9" class="ac-empty">Sin resultados.</td></tr>'}
@@ -149,7 +150,7 @@ function renderAcOrdersTable(orders, compact, skipEmpty){
     const acceso = o.metadata?.access_granted ? acBadge('Otorgado','ac-badge--pagado') : acBadge('Pendiente','ac-badge--nuevo');
     return `<tr><td>#${o.id}</td><td>${acFmtDate(o.creado_en)}</td><td>${acEsc(o.nombre)}</td><td>${acEsc(o.email)}</td><td>${acEsc(o.plan)}</td><td>$${Number(o.monto_cop||0).toLocaleString('es-CO')}</td>
     <td>${acBadge(o.estado,'ac-badge--'+o.estado)}</td>
-    ${compact?'':`<td>${acceso}</td><td>${o.estado!=='pagado'?`<button class="btn btn-sm btn-outline" data-action="admin-order-paid" data-id="${o.id}">Marcar pagado</button>`:'—'}</td>`}
+    ${compact?'':`<td>${acceso}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-outline" type="button" data-action="admin-order-detail" data-id="${o.id}">Ver</button> ${o.estado!=='pagado'?`<button class="btn btn-sm btn-outline" data-action="admin-order-paid" data-id="${o.id}">Marcar pagado</button>`:''}</td>`}
     </tr>`;}).join('')}
   </tbody></table></div>`;
 }
@@ -231,6 +232,21 @@ window.adminUsersExport = function(){ const rows = acFilterRows(adminControlStat
 window.adminEnrSearch = function(v){ acSearchRender('enrQ', v, '[data-action="admin-enr-search"]'); };
 window.adminEnrollmentsExport = function(){ const rows = acFilterRows(adminControlState.data?.enrollments||[], adminControlState.enrQ, ['nombre','email','curso_titulo']); if(!rows.length) return alert('No hay inscripciones.'); acExportCsv(rows,'meritodocente-enrollments.csv'); };
 window.adminAuditExport = function(){ const rows = adminControlState.data?.audit||[]; if(!rows.length) return alert('No hay auditoría.'); acExportCsv(rows,'meritodocente-audit.csv'); };
+function acShowDetail(title, obj) {
+  const modal = document.getElementById('adminDetailModal');
+  const body = document.getElementById('adminDetailBody');
+  const t = document.getElementById('adminDetailTitle');
+  if (!modal || !body) return;
+  if (t) t.textContent = title;
+  const rows = Object.entries(obj||{}).map(([k,v]) => {
+    const val = typeof v === 'object' ? JSON.stringify(v, null, 2) : String(v ?? '—');
+    return `<tr><th style="text-align:left;padding:.45rem .6rem;background:#f8fafc;width:220px;vertical-align:top">${acEsc(k)}</th><td style="padding:.45rem .6rem;white-space:pre-wrap;word-break:break-word">${acEsc(val)}</td></tr>`;
+  }).join('');
+  body.innerHTML = `<div class="ac-table-wrap"><table class="ac-table" style="margin:0"><tbody>${rows}</tbody></table></div>`;
+  modal.classList.add('show');
+}
+window.adminLeadDetail = function(id){ const lead = (adminControlState.data?.leads||[]).find(x=>String(x.id)===String(id)); if(lead) acShowDetail('Lead #' + id, lead); };
+window.adminOrderDetail = function(id){ const order = (adminControlState.data?.orders||[]).find(x=>String(x.id)===String(id)); if(order) acShowDetail('Orden #' + id, order); };
 window.adminOrderMarkPaid = async function(id){
   if (!confirm('¿Marcar orden #' + id + ' como pagada y otorgar acceso?')) return;
   try { await apiFetch(`/orders/${id}/status`, { method:'PATCH', body:{ estado:'pagado' } }); await loadAdminControl(); }

@@ -492,6 +492,14 @@
     </section>
   </div>
 
+  <div class="modal-overlay" id="adminDetailModal" role="dialog" aria-modal="true" aria-labelledby="adminDetailTitle">
+    <div class="badge-modal auth-modal" style="max-width:760px;width:min(760px,calc(100vw - 2rem));">
+      <h3 id="adminDetailTitle">Detalle</h3>
+      <div id="adminDetailBody" style="max-height:60vh;overflow:auto;"></div>
+      <button class="btn btn-outline btn-block" type="button" data-action="close-admin-detail" style="margin-top:.75rem;">Cerrar</button>
+    </div>
+  </div>
+
   <div id="view-admin-diagnostic" class="hidden">
     <section class="section admin-editor">
       <div class="container">

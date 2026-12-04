@@ -16,6 +16,12 @@ async function audit(adminId, entidad, entidadId, accion, detalle = {}) {
   } catch (e) { console.error('Audit log error:', e.message); }
 }
 
+function pageParams(req, def = 50) {
+  const page = Math.max(1, parseInt(req.query.page || '1', 10) || 1);
+  const limit = Math.min(200, Math.max(1, parseInt(req.query.limit || String(def), 10) || def));
+  return { page, limit, offset: (page - 1) * limit };
+}
+
 /**
  * GET /api/v1/admin/dashboard
  */
@@ -53,14 +59,18 @@ router.get('/leads', async (req, res) => {
   try {
     const estado = String(req.query.estado || '').trim();
     const q = String(req.query.q || '').trim().toLowerCase();
+    const { page, limit, offset } = pageParams(req, 200);
     const params = [];
     const where = [];
     if (estado) { params.push(estado); where.push(`estado_seguimiento = $${params.length}`); }
     if (q) { params.push(`%${q}%`); where.push(`(LOWER(nombre) LIKE $${params.length} OR LOWER(email) LIKE $${params.length} OR LOWER(COALESCE(telefono,'')) LIKE $${params.length})`); }
+    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const count = await pool.query(`SELECT COUNT(*)::int AS total FROM pilot_leads ${whereSql}`, params);
+    params.push(limit); params.push(offset);
     const sql = `SELECT id, nombre, email, telefono, departamento, rol, interes, rango_precio, mensaje, consentimiento, fuente, estado_seguimiento, notas_seguimiento, contactado_en, creado_en, actualizado_en
-                 FROM pilot_leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY creado_en DESC LIMIT 200`;
+                 FROM pilot_leads ${whereSql} ORDER BY creado_en DESC LIMIT $${params.length-1} OFFSET $${params.length}`;
     const { rows } = await pool.query(sql, params);
-    res.json({ leads: rows });
+    res.json({ leads: rows, total: count.rows[0].total, page, limit });
   } catch (err) {
     console.error('Admin leads error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
@@ -102,18 +112,22 @@ router.patch('/leads/:id', async (req, res) => {
 router.get('/orders', async (req, res) => {
   try {
     const estado = String(req.query.estado || '').trim();
+    const { page, limit, offset } = pageParams(req, 200);
     const params = [];
     const where = [];
     if (estado) { params.push(estado); where.push(`o.estado = $${params.length}`); }
+    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const count = await pool.query(`SELECT COUNT(*)::int AS total FROM orders o ${whereSql}`, params);
+    params.push(limit); params.push(offset);
     const { rows } = await pool.query(
       `SELECT o.id, o.usuario_id, o.nombre, o.email, o.telefono, o.plan, o.monto_cop, o.estado, o.metodo_pago, o.referencia_externa, o.metadata, o.creado_en, o.actualizado_en,
               u.nombre AS usuario_nombre
        FROM orders o LEFT JOIN users u ON u.id = o.usuario_id
-       ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-       ORDER BY o.creado_en DESC LIMIT 200`,
+       ${whereSql}
+       ORDER BY o.creado_en DESC LIMIT $${params.length-1} OFFSET $${params.length}`,
       params
     );
-    res.json({ orders: rows });
+    res.json({ orders: rows, total: count.rows[0].total, page, limit });
   } catch (err) {
     console.error('Admin orders error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
@@ -146,13 +160,16 @@ router.get('/enrollments', async (req, res) => {
  */
 router.get('/users', async (req, res) => {
   try {
+    const { page, limit, offset } = pageParams(req, 200);
+    const count = await pool.query('SELECT COUNT(*)::int AS total FROM users');
     const { rows } = await pool.query(
       `SELECT u.id, u.nombre, u.email, u.telefono, u.departamento, u.rol, u.activo, u.fecha_registro,
               (SELECT COUNT(*)::int FROM enrollments e WHERE e.usuario_id=u.id) AS inscripciones,
               EXISTS(SELECT 1 FROM orders o WHERE LOWER(o.email)=LOWER(u.email) AND o.estado='pagado') AS tiene_pago
-       FROM users u ORDER BY fecha_registro DESC LIMIT 300`
+       FROM users u ORDER BY fecha_registro DESC LIMIT $1 OFFSET $2`,
+      [limit, offset]
     );
-    res.json({ users: rows });
+    res.json({ users: rows, total: count.rows[0].total, page, limit });
   } catch (err) {
     console.error('Error fetching users:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
@@ -164,14 +181,17 @@ router.get('/users', async (req, res) => {
  */
 router.get('/audit', async (req, res) => {
   try {
+    const { page, limit, offset } = pageParams(req, 100);
+    const count = await pool.query('SELECT COUNT(*)::int AS total FROM admin_audit_log');
     const { rows } = await pool.query(
       `SELECT a.id, a.admin_id, u.nombre AS admin_nombre, u.email AS admin_email,
               a.entidad, a.entidad_id, a.accion, a.detalle, a.creado_en
        FROM admin_audit_log a
        LEFT JOIN users u ON u.id = a.admin_id
-       ORDER BY a.creado_en DESC LIMIT 200`
+       ORDER BY a.creado_en DESC LIMIT $1 OFFSET $2`,
+      [limit, offset]
     );
-    res.json({ audit: rows });
+    res.json({ audit: rows, total: count.rows[0].total, page, limit });
   } catch (err) {
     console.error('Admin audit error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });

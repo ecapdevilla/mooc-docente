@@ -29,6 +29,7 @@ beforeEach(() => {
         }],
       };
     }
+    if (sql.includes('COUNT(*)::int AS total')) return { rows: [{ total: 0 }] };
     return { rows: [] };
   });
 });
@@ -40,7 +41,8 @@ describe('Rutas administrativas existentes', () => {
       .set('Authorization', `Bearer ${accessToken(1)}`);
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ users: [] });
+    expect(response.body.users).toEqual([]);
+    expect(response.body).toHaveProperty('total');
     expect(pool.query.mock.calls.some(([sql]) => sql.includes('ORDER BY fecha_registro DESC'))).toBe(true);
   });
 
