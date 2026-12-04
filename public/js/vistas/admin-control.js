@@ -1,0 +1,135 @@
+/**
+ * Panel de control admin: resumen, leads, órdenes, usuarios/matriculados.
+ */
+const adminControlState = { loaded: false, tab: 'resumen', data: null };
+
+function acEsc(v){ return (typeof lxEscape==='function'?lxEscape:String)(v==null?'':v); }
+function acFmtDate(v){ if(!v) return '—'; try { return new Date(v).toLocaleString('es-CO'); } catch { return String(v); } }
+function acBadge(text, cls=''){ return `<span class="ac-badge ${cls}">${acEsc(text)}</span>`; }
+
+async function loadAdminControl() {
+  const notice = document.getElementById('adminControlNotice');
+  if (notice) { notice.textContent = 'Cargando datos...'; notice.className = 'admin-notice'; }
+  try {
+    const [dash, leads, orders, users, enrollments] = await Promise.all([
+      apiFetch('/admin/dashboard'),
+      apiFetch('/admin/leads'),
+      apiFetch('/admin/orders'),
+      apiFetch('/admin/users'),
+      apiFetch('/admin/enrollments'),
+    ]);
+    adminControlState.data = { dash, leads: leads.leads||[], orders: orders.orders||[], users: users.users||[], enrollments: enrollments.enrollments||[] };
+    adminControlState.loaded = true;
+    if (notice) { notice.textContent = 'Datos actualizados ' + new Date().toLocaleTimeString('es-CO'); notice.className = 'admin-notice is-ok'; }
+    renderAdminControl();
+  } catch (e) {
+    if (notice) { notice.textContent = e.message || 'No se pudo cargar el panel.'; notice.className = 'admin-notice is-error'; }
+  }
+}
+
+function renderAdminControl() {
+  const root = document.getElementById('adminControlContent');
+  if (!root || !adminControlState.data) return;
+  const d = adminControlState.data;
+  const tab = adminControlState.tab;
+  const tabs = [['resumen','Resumen'],['leads','Interesados'],['orders','Pagos/Órdenes'],['users','Usuarios'],['enrollments','Matriculados']];
+  root.innerHTML = `
+    <div class="ac-tabs">
+      ${tabs.map(([k,l])=>`<button class="ac-tab ${tab===k?'is-active':''}" data-action="admin-control-tab" data-tab="${k}" type="button">${l}</button>`).join('')}
+      <button class="btn btn-outline btn-sm" data-action="admin-control-refresh" type="button"><i class="fas fa-sync-alt"></i> Actualizar</button>
+    </div>
+    <div class="ac-panel">${renderAdminControlTab(tab, d)}</div>`;
+}
+
+function renderAdminControlTab(tab, d) {
+  if (tab==='resumen') return renderAcResumen(d.dash);
+  if (tab==='leads') return renderAcLeads(d.leads);
+  if (tab==='orders') return renderAcOrders(d.orders);
+  if (tab==='users') return renderAcUsers(d.users);
+  if (tab==='enrollments') return renderAcEnrollments(d.enrollments);
+  return '';
+}
+
+function renderAcResumen(dash) {
+  const u=dash.users||{}, l=dash.leads||{}, o=dash.orders||{}, e=dash.enrollments||{}, p=dash.promo||{};
+  const cards = [
+    ['Usuarios registrados', u.total||0, `${u.activos||0} activos · ${u.nuevos_7d||0} nuevos (7d)`],
+    ['Interesados / leads', l.total||0, `${l.nuevos||0} nuevos · ${l.contactados||0} contactados`],
+    ['Órdenes', o.total||0, `${o.pagadas||0} pagadas · ${o.pendientes||0} pendientes · ${o.fallidas||0} fallidas`],
+    ['Ingresos confirmados', `$${(o.ingresos_cop||0).toLocaleString('es-CO')}`, 'COP por órdenes pagadas'],
+    ['Matriculados', e.usuarios_matriculados||0, `${e.total_inscripciones||0} inscripciones a cursos`],
+    ['Cupo promo 100', `${p.remaining||0} disponibles`, `${p.registered||0} registrados de ${p.limit||100}`],
+  ];
+  return `
+    <div class="ac-cards">${cards.map(([t,v,s])=>`<article class="ac-card"><p class="ac-card__label">${acEsc(t)}</p><p class="ac-card__value">${acEsc(v)}</p><p class="ac-card__sub">${acEsc(s)}</p></article>`).join('')}</div>
+    <div class="ac-grid-2">
+      <section class="ac-section"><h4>Últimos interesados</h4>${renderAcLeadsTable((dash.recent?.leads)||[], true)}</section>
+      <section class="ac-section"><h4>Últimas órdenes</h4>${renderAcOrdersTable((dash.recent?.orders)||[], true)}</section>
+    </div>`;
+}
+
+function renderAcLeads(leads){
+  return `<div class="ac-toolbar"><span>${leads.length} registros</span></div>
+  <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Interés</th><th>Estado</th><th>Fuente</th><th>Acción</th></tr></thead><tbody>
+  ${leads.map(l=>`<tr>
+    <td>${acFmtDate(l.creado_en)}</td><td>${acEsc(l.nombre)}</td><td>${acEsc(l.email)}</td><td>${acEsc(l.telefono||'—')}</td>
+    <td>${acEsc(l.interes||'—')}</td>
+    <td>${acBadge(l.estado_seguimiento||'nuevo', 'ac-badge--'+(l.estado_seguimiento||'nuevo'))}</td>
+    <td>${acEsc(l.fuente||'—')}</td>
+    <td><select class="ac-inline-select" data-action="admin-lead-status" data-id="${l.id}">
+      ${['nuevo','contactado','calificado','cerrado','no_interesado'].map(s=>`<option value="${s}" ${s===l.estado_seguimiento?'selected':''}>${s}</option>`).join('')}
+    </select></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function renderAcLeadsTable(leads, compact){
+  if(!leads.length) return '<p class="ac-empty">Sin registros.</p>';
+  return `<div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Nombre</th><th>Interés</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>
+  ${leads.map(l=>`<tr><td>${acEsc(l.nombre)}</td><td>${acEsc(l.interes||'')}</td><td>${acBadge(l.estado_seguimiento||'nuevo','ac-badge--'+(l.estado_seguimiento||'nuevo'))}</td><td>${acFmtDate(l.creado_en)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function renderAcOrders(orders){ return renderAcOrdersTable(orders,false); }
+function renderAcOrdersTable(orders, compact){
+  if(!orders.length) return '<p class="ac-empty">Sin órdenes.</p>';
+  return `<div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>ID</th><th>Fecha</th><th>Nombre</th><th>Email</th><th>Plan</th><th>Monto</th><th>Estado</th>${compact?'':'<th>Acceso</th><th>Acción</th>'}</tr></thead><tbody>
+  ${orders.map(o=>{
+    const acceso = o.metadata?.access_granted ? acBadge('Otorgado','ac-badge--pagado') : acBadge('Pendiente','ac-badge--nuevo');
+    return `<tr><td>#${o.id}</td><td>${acFmtDate(o.creado_en)}</td><td>${acEsc(o.nombre)}</td><td>${acEsc(o.email)}</td><td>${acEsc(o.plan)}</td><td>$${Number(o.monto_cop||0).toLocaleString('es-CO')}</td>
+    <td>${acBadge(o.estado,'ac-badge--'+o.estado)}</td>
+    ${compact?'':`<td>${acceso}</td><td>${o.estado!=='pagado'?`<button class="btn btn-sm btn-outline" data-action="admin-order-paid" data-id="${o.id}">Marcar pagado</button>`:'—'}</td>`}
+    </tr>`;}).join('')}
+  </tbody></table></div>`;
+}
+
+function renderAcUsers(users){
+  return `<div class="ac-toolbar"><span>${users.length} usuarios</span></div>
+  <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Rol</th><th>Inscripciones</th><th>Pago</th></tr></thead><tbody>
+  ${users.map(u=>`<tr><td>${acFmtDate(u.fecha_registro)}</td><td>${acEsc(u.nombre)}</td><td>${acEsc(u.email)}</td><td>${acEsc(u.telefono||'—')}</td><td>${acEsc(u.rol)}</td><td>${u.inscripciones||0}</td><td>${u.tiene_pago?acBadge('Sí','ac-badge--pagado'):acBadge('No','ac-badge--nuevo')}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function renderAcEnrollments(rows){
+  return `<div class="ac-toolbar"><span>${rows.length} inscripciones</span></div>
+  <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Usuario</th><th>Email</th><th>Curso</th><th>Progreso</th><th>Pago</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${acFmtDate(r.fecha_inscripcion)}</td><td>${acEsc(r.nombre)}</td><td>${acEsc(r.email)}</td><td>${acEsc(r.curso_titulo)}</td><td>${Number(r.progreso_total||0).toFixed(0)}%</td><td>${r.tiene_pago?acBadge('Pagado','ac-badge--pagado'):acBadge('Gratis/Pendiente','ac-badge--nuevo')}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+window.adminControlTab = function(tab){ adminControlState.tab = tab; renderAdminControl(); };
+window.adminControlRefresh = function(){ return loadAdminControl(); };
+window.adminLeadStatusChange = async function(id, estado){
+  try { await apiFetch(`/admin/leads/${id}`, { method:'PATCH', body:{ estado_seguimiento: estado } }); await loadAdminControl(); }
+  catch(e){ alert(e.message || 'No se pudo actualizar el lead'); }
+};
+window.adminOrderMarkPaid = async function(id){
+  if (!confirm('¿Marcar orden #' + id + ' como pagada y otorgar acceso?')) return;
+  try { await apiFetch(`/orders/${id}/status`, { method:'PATCH', body:{ estado:'pagado' } }); await loadAdminControl(); }
+  catch(e){ alert(e.message || 'No se pudo actualizar la orden'); }
+};
+
+window.openAdminControl = async function(){
+  if (!state.user) { openLogin(); return; }
+  if (state.user.rol !== 'admin') { showView('dashboard'); return; }
+  showView('admin-control');
+  await loadAdminControl();
+};

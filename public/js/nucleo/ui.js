@@ -9,7 +9,7 @@
        HELPERS
     ============================================================ */
     function showView(view) {
-      if (view === 'admin-diagnostic') {
+      if (view === 'admin-diagnostic' || view === 'admin-control') {
         if (!state.user) {
           openLogin();
           return;
@@ -34,6 +34,8 @@
       document.getElementById('view-module').classList.add('hidden');
       document.getElementById('view-lesson').classList.add('hidden');
       document.getElementById('view-admin-diagnostic').classList.add('hidden');
+      const vistaAdminControl = document.getElementById('view-admin-control');
+      if (vistaAdminControl) vistaAdminControl.classList.add('hidden');
       const vistaEvaluacion = document.getElementById('view-assessment');
       if (vistaEvaluacion) vistaEvaluacion.classList.add('hidden');
 
@@ -73,6 +75,10 @@
           setAdminDiagnosticNotice(error.message || 'No se pudo cargar el módulo administrativo.');
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (view === 'admin-control') {
+        document.getElementById('view-admin-control').classList.remove('hidden');
+        if (typeof loadAdminControl === 'function') loadAdminControl();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (view === 'assessment') {
         // La evaluación final vive en su propia vista (T2.4): el contenedor se
         // rellena con el estado que fijó openCourseAssessment.
@@ -96,9 +102,11 @@
       const logoutBtn = document.getElementById('logoutBtn');
       const loginBtn = document.getElementById('loginBtn');
       const adminNav = document.getElementById('adminDiagnosticNav');
+      const adminControlNav = document.getElementById('adminControlNav');
       const adminShortcut = document.getElementById('adminDashboardShortcut');
       const isAdmin = state.user?.rol === 'admin';
       if (adminNav) adminNav.style.display = isAdmin ? '' : 'none';
+      if (adminControlNav) adminControlNav.style.display = isAdmin ? '' : 'none';
       if (adminShortcut) adminShortcut.style.display = isAdmin ? 'flex' : 'none';
 
       if (state.user) {

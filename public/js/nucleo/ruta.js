@@ -39,6 +39,7 @@
     const RUTA_PLANES = '#/planes';
     const RUTA_DIAGNOSTICO = '#/diagnostico';
     const RUTA_ADMIN_DIAGNOSTICO = '#/admin/diagnostico';
+    const RUTA_ADMIN_CONTROL = '#/admin/control';
 
     const PREFIJO_CURSO = '#/curso/';
     const PREFIJO_MODULO = '#/modulo/';
@@ -48,7 +49,8 @@
     /** Rutas de las vistas que no llevan parámetros. */
     const RUTAS_POR_VISTA = Object.freeze({
       dashboard: RUTA_DASHBOARD,
-      'admin-diagnostic': RUTA_ADMIN_DIAGNOSTICO
+      'admin-diagnostic': RUTA_ADMIN_DIAGNOSTICO,
+      'admin-control': RUTA_ADMIN_CONTROL
     });
 
     let rutaAplicada = null; // última ruta aplicada (evita repetir el render)
@@ -381,6 +383,16 @@
           return;
         }
         showView('admin-diagnostic');
+        return;
+      }
+
+      if (seccion === 'admin' && (primero === 'control' || !primero)) {
+        if (!exigirSesion()) return;
+        if (state.user.rol !== 'admin') {
+          rutaSinDestino();
+          return;
+        }
+        showView('admin-control');
         return;
       }
 

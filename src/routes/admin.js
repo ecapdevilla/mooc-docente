@@ -6,23 +6,161 @@ const { authenticate, authorize } = require('../middleware/auth');
 router.use(authenticate);
 router.use(authorize('admin'));
 
-/**
- * @route   GET /api/v1/admin/users
- * @desc    Get all users (admin only)
- */
-router.get('/users', async (req, res) => {
+async function audit(adminId, entidad, entidadId, accion, detalle = {}) {
   try {
-    const { rows } = await pool.query('SELECT id, nombre, email, telefono, departamento, rol, activo, fecha_registro FROM users ORDER BY fecha_registro DESC');
-    res.json({ users: rows });
+    await pool.query(
+      `INSERT INTO admin_audit_log (admin_id, entidad, entidad_id, accion, detalle)
+       VALUES ($1,$2,$3,$4,$5::jsonb)`,
+      [adminId || null, entidad, String(entidadId), accion, JSON.stringify(detalle)]
+    );
+  } catch (e) { console.error('Audit log error:', e.message); }
+}
+
+/**
+ * GET /api/v1/admin/dashboard
+ */
+router.get('/dashboard', async (req, res) => {
+  try {
+    const [users, leads, orders, enrollments, promo, recentLeads, recentOrders] = await Promise.all([
+      pool.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE activo=true)::int AS activos, COUNT(*) FILTER (WHERE fecha_registro >= NOW()-INTERVAL '7 days')::int AS nuevos_7d FROM users`),
+      pool.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE estado_seguimiento='nuevo')::int AS nuevos, COUNT(*) FILTER (WHERE estado_seguimiento='contactado')::int AS contactados FROM pilot_leads`),
+      pool.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE estado='pagado')::int AS pagadas, COUNT(*) FILTER (WHERE estado='pendiente')::int AS pendientes, COUNT(*) FILTER (WHERE estado='fallido')::int AS fallidas, COALESCE(SUM(monto_cop) FILTER (WHERE estado='pagado'),0)::int AS ingresos_cop FROM orders`),
+      pool.query(`SELECT COUNT(DISTINCT usuario_id)::int AS usuarios_matriculados, COUNT(*)::int AS total_inscripciones FROM enrollments`),
+      pool.query(`SELECT COUNT(*)::int AS registered FROM users`),
+      pool.query(`SELECT id, nombre, email, telefono, interes, estado_seguimiento, fuente, creado_en FROM pilot_leads ORDER BY creado_en DESC LIMIT 8`),
+      pool.query(`SELECT id, nombre, email, plan, monto_cop, estado, creado_en FROM orders ORDER BY creado_en DESC LIMIT 8`),
+    ]);
+    const promoLimit = Number(process.env.PROMO_FIRST_USERS_LIMIT || 100);
+    const registered = promo.rows[0]?.registered || 0;
+    res.json({
+      users: users.rows[0],
+      leads: leads.rows[0],
+      orders: orders.rows[0],
+      enrollments: enrollments.rows[0],
+      promo: { limit: promoLimit, registered, remaining: Math.max(0, promoLimit - registered) },
+      recent: { leads: recentLeads.rows, orders: recentOrders.rows },
+    });
   } catch (err) {
-    console.error('❌ Error fetching users:', err);
+    console.error('Admin dashboard error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
 
 /**
- * @route   PUT /api/v1/admin/users/:id
- * @desc    Update user role (admin only)
+ * GET /api/v1/admin/leads
+ */
+router.get('/leads', async (req, res) => {
+  try {
+    const estado = String(req.query.estado || '').trim();
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const params = [];
+    const where = [];
+    if (estado) { params.push(estado); where.push(`estado_seguimiento = $${params.length}`); }
+    if (q) { params.push(`%${q}%`); where.push(`(LOWER(nombre) LIKE $${params.length} OR LOWER(email) LIKE $${params.length} OR LOWER(COALESCE(telefono,'')) LIKE $${params.length})`); }
+    const sql = `SELECT id, nombre, email, telefono, departamento, rol, interes, rango_precio, mensaje, consentimiento, fuente, estado_seguimiento, notas_seguimiento, contactado_en, creado_en, actualizado_en
+                 FROM pilot_leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY creado_en DESC LIMIT 200`;
+    const { rows } = await pool.query(sql, params);
+    res.json({ leads: rows });
+  } catch (err) {
+    console.error('Admin leads error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/**
+ * PATCH /api/v1/admin/leads/:id
+ */
+router.patch('/leads/:id', async (req, res) => {
+  try {
+    const estado = req.body?.estado_seguimiento;
+    const notas = req.body?.notas_seguimiento;
+    const allowed = ['nuevo','contactado','calificado','cerrado','no_interesado'];
+    if (estado && !allowed.includes(estado)) return res.status(400).json({ error: 'Estado inválido' });
+    const prev = await pool.query('SELECT * FROM pilot_leads WHERE id=$1', [req.params.id]);
+    if (!prev.rows[0]) return res.status(404).json({ error: 'Lead no encontrado' });
+    const contactado = estado === 'contactado' ? 'NOW()' : 'contactado_en';
+    const { rows } = await pool.query(
+      `UPDATE pilot_leads SET
+         estado_seguimiento = COALESCE($1, estado_seguimiento),
+         notas_seguimiento = COALESCE($2, notas_seguimiento),
+         contactado_en = ${contactado === 'NOW()' ? 'NOW()' : 'contactado_en'},
+         actualizado_en = NOW()
+       WHERE id=$3 RETURNING *`,
+      [estado || null, typeof notas === 'string' ? notas : null, req.params.id]
+    );
+    await audit(req.user.id, 'pilot_lead', req.params.id, 'update', { before: { estado_seguimiento: prev.rows[0].estado_seguimiento }, after: { estado_seguimiento: rows[0].estado_seguimiento } });
+    res.json({ lead: rows[0] });
+  } catch (err) {
+    console.error('Admin lead update error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/orders
+ */
+router.get('/orders', async (req, res) => {
+  try {
+    const estado = String(req.query.estado || '').trim();
+    const params = [];
+    const where = [];
+    if (estado) { params.push(estado); where.push(`o.estado = $${params.length}`); }
+    const { rows } = await pool.query(
+      `SELECT o.id, o.usuario_id, o.nombre, o.email, o.telefono, o.plan, o.monto_cop, o.estado, o.metodo_pago, o.referencia_externa, o.metadata, o.creado_en, o.actualizado_en,
+              u.nombre AS usuario_nombre
+       FROM orders o LEFT JOIN users u ON u.id = o.usuario_id
+       ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+       ORDER BY o.creado_en DESC LIMIT 200`,
+      params
+    );
+    res.json({ orders: rows });
+  } catch (err) {
+    console.error('Admin orders error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/enrollments
+ */
+router.get('/enrollments', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT e.id, e.usuario_id, u.nombre, u.email, u.telefono, u.fecha_registro AS usuario_creado_en,
+              e.curso_id, c.titulo AS curso_titulo, e.fecha_inscripcion, e.progreso_total,
+              EXISTS(SELECT 1 FROM orders o WHERE LOWER(o.email)=LOWER(u.email) AND o.estado='pagado') AS tiene_pago
+       FROM enrollments e
+       JOIN users u ON u.id = e.usuario_id
+       JOIN courses c ON c.id = e.curso_id
+       ORDER BY e.fecha_inscripcion DESC LIMIT 300`
+    );
+    res.json({ enrollments: rows });
+  } catch (err) {
+    console.error('Admin enrollments error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/users
+ */
+router.get('/users', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT u.id, u.nombre, u.email, u.telefono, u.departamento, u.rol, u.activo, u.fecha_registro,
+              (SELECT COUNT(*)::int FROM enrollments e WHERE e.usuario_id=u.id) AS inscripciones,
+              EXISTS(SELECT 1 FROM orders o WHERE LOWER(o.email)=LOWER(u.email) AND o.estado='pagado') AS tiene_pago
+       FROM users u ORDER BY fecha_registro DESC LIMIT 300`
+    );
+    res.json({ users: rows });
+  } catch (err) {
+    console.error('Error fetching users:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/**
+ * PUT /api/v1/admin/users/:id
  */
 router.put('/users/:id', async (req, res) => {
   try {
@@ -31,12 +169,11 @@ router.put('/users/:id', async (req, res) => {
       'UPDATE users SET rol = COALESCE($1, rol), activo = COALESCE($2, activo) WHERE id = $3 RETURNING id, nombre, email, telefono, departamento, rol, activo',
       [rol, activo, req.params.id]
     );
-    if (rows.length === 0) {
-      return res.status(404).json({ error: 'Usuario no encontrado' });
-    }
+    if (rows.length === 0) return res.status(404).json({ error: 'Usuario no encontrado' });
+    await audit(req.user.id, 'user', req.params.id, 'update', { rol, activo });
     res.json({ user: rows[0], message: 'Usuario actualizado' });
   } catch (err) {
-    console.error('❌ Error updating user:', err);
+    console.error('Error updating user:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });

@@ -30,6 +30,7 @@
         <li><a href="#" data-action="show-view" data-view="landing">Inicio</a></li>
         <li><a href="#modulos" data-action="show-view" data-view="dashboard">Cursos</a></li>
         <li><a href="#piloto" data-action="go-pilot-plans">Planes</a></li>
+        <li><a href="#" id="adminControlNav" data-action="open-admin-control" style="display:none;">Panel de control</a></li>
         <li><a href="#" id="adminDiagnosticNav" data-action="show-view" data-view="admin-diagnostic" style="display:none;">Administrar preguntas</a></li>
       </ul>
 
@@ -386,10 +387,13 @@
 
         <div class="admin-dashboard-shortcut" id="adminDashboardShortcut">
           <div>
-            <h3><i class="fas fa-list-check"></i> Revisión académica del diagnóstico</h3>
-            <p>Gestiona borradores independientes sin alterar el examen publicado.</p>
+            <h3><i class="fas fa-chart-line"></i> Panel de control</h3>
+            <p>Revisa registros, interesados, pagos, matriculados y seguimiento desde un solo lugar.</p>
           </div>
-          <button class="btn btn-primary btn-sm" type="button" data-action="show-view" data-view="admin-diagnostic">Abrir administrador</button>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" type="button" data-action="open-admin-control">Abrir panel</button>
+            <button class="btn btn-outline btn-sm" type="button" data-action="show-view" data-view="admin-diagnostic">Preguntas diagnóstico</button>
+          </div>
         </div>
 
                 <div class="diagnostic-launch" id="plansLaunch">
@@ -468,6 +472,23 @@
         <div class="lx-shell" id="assessmentView"></div>
       </div>
     </div>
+  </div>
+
+  <div id="view-admin-control" class="hidden">
+    <section class="section admin-editor">
+      <div class="container">
+        <div class="admin-editor-heading">
+          <div>
+            <span class="eyebrow">Supervisión</span>
+            <h2>Panel de control</h2>
+            <p>Seguimiento de registros, interesados, pagos y matriculados.</p>
+          </div>
+          <button class="btn btn-outline" type="button" data-action="show-view" data-view="dashboard">Volver al panel</button>
+        </div>
+        <div id="adminControlNotice" class="admin-notice" role="status" aria-live="polite"></div>
+        <div id="adminControlContent" class="ac-root"></div>
+      </div>
+    </section>
   </div>
 
   <div id="view-admin-diagnostic" class="hidden">
@@ -771,6 +792,7 @@
   <script src="/js/nucleo/api.js"></script>
   <script src="/js/admin/diagnostico-editor.js"></script>
   <script src="/js/admin/diagnostico-inicio.js"></script>
+  <script src="/js/vistas/admin-control.js"></script>
   <script src="/js/nucleo/sesion.js"></script>
   <script src="/js/vistas/quiz-diagnostico.js"></script>
   <script src="/js/vistas/acceso.js"></script>

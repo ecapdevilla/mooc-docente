@@ -3478,3 +3478,37 @@
 .virtual-class-form .form-input { width: 100%; padding: .75rem 1rem; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; }
 .virtual-class-form .form-input:focus { outline: 2px solid rgba(37,99,235,.25); border-color: #2563eb; }
 @media (max-width: 768px) { .virtual-class-card { grid-template-columns: 1fr; padding: 1.25rem; } }
+
+
+/* ============================================================
+   ADMIN CONTROL PANEL
+   ============================================================ */
+.ac-root { margin-top: 1rem; }
+.ac-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+.ac-tab { border: 1px solid #cbd5e1; background: #fff; color: #334155; padding: .55rem .9rem; border-radius: 10px; font: inherit; cursor: pointer; font-weight: 600; }
+.ac-tab.is-active { background: #14284b; color: #fff; border-color: #14284b; }
+.ac-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.ac-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem; box-shadow: 0 4px 16px rgba(15,23,42,.04); }
+.ac-card__label { margin: 0; font-size: .78rem; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.ac-card__value { margin: .35rem 0; font-size: 1.7rem; font-weight: 800; color: #14284b; line-height: 1.1; }
+.ac-card__sub { margin: 0; font-size: .82rem; color: #64748b; }
+.ac-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.ac-section { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem; }
+.ac-section h4 { margin: 0 0 .75rem; color: #14284b; }
+.ac-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; color: #64748b; font-size: .9rem; }
+.ac-table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; }
+.ac-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.ac-table th, .ac-table td { padding: .7rem .75rem; text-align: left; border-bottom: 1px solid #eef2f7; vertical-align: middle; }
+.ac-table th { background: #f8fafc; color: #475569; font-size: .76rem; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.ac-table tr:last-child td { border-bottom: 0; }
+.ac-badge { display: inline-flex; align-items: center; padding: .2rem .55rem; border-radius: 999px; font-size: .74rem; font-weight: 700; background: #e2e8f0; color: #334155; white-space: nowrap; }
+.ac-badge--pagado, .ac-badge--calificado { background: #dcfce7; color: #166534; }
+.ac-badge--pendiente, .ac-badge--contactado { background: #fef3c7; color: #92400e; }
+.ac-badge--fallido, .ac-badge--no_interesado { background: #fee2e2; color: #991b1b; }
+.ac-badge--nuevo { background: #dbeafe; color: #1d4ed8; }
+.ac-badge--cerrado { background: #e2e8f0; color: #475569; }
+.ac-inline-select { padding: .35rem .5rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; background: #fff; }
+.ac-empty { padding: 1rem; color: #64748b; }
+.admin-notice.is-ok { color: #166534; }
+.admin-notice.is-error { color: #b91c1c; }
+@media (max-width: 720px) { .ac-card__value { font-size: 1.4rem; } }

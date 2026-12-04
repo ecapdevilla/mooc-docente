@@ -32,6 +32,11 @@
      */
     const ACCIONES = Object.freeze({
       'show-view': (el) => showView(el.dataset.view),
+      'open-admin-control': () => { if (typeof openAdminControl === 'function') openAdminControl(); else showView('admin-control'); },
+      'admin-control-tab': (el) => { if (typeof adminControlTab === 'function') adminControlTab(el.dataset.tab); },
+      'admin-control-refresh': () => { if (typeof adminControlRefresh === 'function') adminControlRefresh(); },
+      'admin-lead-status': (el) => { if (typeof adminLeadStatusChange === 'function') adminLeadStatusChange(el.dataset.id, el.value); },
+      'admin-order-paid': (el) => { if (typeof adminOrderMarkPaid === 'function') adminOrderMarkPaid(el.dataset.id); },
       'open-login': () => openLogin(),
       'close-login': () => closeLogin(),
       'logout': () => logout(),
@@ -96,7 +101,7 @@
       const accion = ACCIONES[objetivo.dataset.action];
       if (!accion) return;
 
-      event.preventDefault();
+      if (event.type !== 'change') event.preventDefault();
       accion(objetivo, event);
     }
 
@@ -104,4 +109,5 @@
     function iniciarDelegacionDeEventos() {
       document.addEventListener('click', manejarAccionDelegada);
       document.addEventListener('submit', manejarAccionDelegada);
+      document.addEventListener('change', manejarAccionDelegada);
     }
