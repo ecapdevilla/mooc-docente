@@ -5,6 +5,7 @@ const { pool } = require('../config/database');
 const { validateOrder } = require('../utils/validators');
 const { authenticate, authorize } = require('../middleware/auth');
 const { grantPaidAccess } = require('../utils/grantAccess');
+const { notifyAdmin } = require('../utils/notify');
 
 const PLANES = {
   diciembre_completo: { nombre: 'Curso completo - Promoción lanzamiento', monto_cop: 50000 },
@@ -118,6 +119,7 @@ router.post('/', async (req, res) => {
         [payment.reference, JSON.stringify({ wompi_reference: payment.reference }), order.id]
       );
     }
+    notifyAdmin('orden_nueva', { orderId: order.id, email: order.email, plan: order.plan, monto_cop: order.monto_cop, estado: order.estado }).catch(() => {});
     return res.status(201).json({
       message: 'Orden creada. Completa el pago para activar tu acceso.',
       order,
@@ -167,6 +169,9 @@ router.post('/wompi/events', async (req, res) => {
     let access = null;
     if (estado === 'pagado') {
       try { access = await grantPaidAccess(orderId); } catch (e) { console.error('Grant access error:', e); }
+      notifyAdmin('orden_pagada', { orderId, estado, reference }).catch(() => {});
+    } else if (estado === 'fallido') {
+      notifyAdmin('orden_fallida', { orderId, estado, reference }).catch(() => {});
     }
     return res.status(200).json({ received: true, orderId, estado, access });
   } catch (err) {
@@ -252,6 +257,9 @@ router.patch('/:id/status', authenticate, authorize('admin'), async (req, res) =
     let access = null;
     if (estado === 'pagado') {
       try { access = await grantPaidAccess(result.rows[0].id); } catch (e) { console.error('Grant access error:', e); }
+      notifyAdmin('orden_pagada', { orderId: result.rows[0].id, estado, by: 'admin' }).catch(() => {});
+    } else if (estado === 'fallido') {
+      notifyAdmin('orden_fallida', { orderId: result.rows[0].id, estado, by: 'admin' }).catch(() => {});
     }
     return res.json({ message: 'Orden actualizada', order: result.rows[0], access });
   } catch (err) {

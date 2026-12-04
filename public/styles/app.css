@@ -3512,3 +3512,6 @@
 .admin-notice.is-ok { color: #166534; }
 .admin-notice.is-error { color: #b91c1c; }
 @media (max-width: 720px) { .ac-card__value { font-size: 1.4rem; } }
+
+.ac-pager { display:flex; gap:.75rem; align-items:center; justify-content:flex-end; padding:.75rem 0; color:#475569; font-size:.88rem; }
+.ac-pager .btn[disabled]{ opacity:.45; cursor:not-allowed; }

@@ -48,6 +48,7 @@
       'admin-enr-search': (el) => { if (typeof adminEnrSearch === 'function') adminEnrSearch(el.value); },
       'admin-enrollments-export': () => { if (typeof adminEnrollmentsExport === 'function') adminEnrollmentsExport(); },
       'admin-audit-export': () => { if (typeof adminAuditExport === 'function') adminAuditExport(); },
+      'admin-page': (el) => { if (typeof adminPageChange === 'function') adminPageChange(el.dataset.key, el.dataset.page); },
       'admin-lead-detail': (el) => { if (typeof adminLeadDetail === 'function') adminLeadDetail(el.dataset.id); },
       'admin-order-detail': (el) => { if (typeof adminOrderDetail === 'function') adminOrderDetail(el.dataset.id); },
       'close-admin-detail': () => { const m=document.getElementById('adminDetailModal'); if(m) m.classList.remove('show'); },

@@ -1,25 +1,38 @@
 /**
  * Panel de control admin: resumen, leads, órdenes, usuarios/matriculados.
  */
-const adminControlState = { loaded: false, tab: 'resumen', data: null };
+const adminControlState = { loaded: false, tab: 'resumen', data: null, pages: { leads:1, orders:1, users:1, enrollments:1, audit:1 } };
 
 function acEsc(v){ return (typeof lxEscape==='function'?lxEscape:String)(v==null?'':v); }
 function acFmtDate(v){ if(!v) return '—'; try { return new Date(v).toLocaleString('es-CO'); } catch { return String(v); } }
 function acBadge(text, cls=''){ return `<span class="ac-badge ${cls}">${acEsc(text)}</span>`; }
+function acPager(key, total, page, limit) {
+  const pages = Math.max(1, Math.ceil((total||0)/(limit||50)));
+  if (pages <= 1) return '';
+  return `<div class="ac-pager"><button class="btn btn-outline btn-sm" type="button" data-action="admin-page" data-key="${key}" data-page="${Math.max(1,page-1)}" ${page<=1?'disabled':''}>Anterior</button><span>Página ${page} de ${pages} (${total})</span><button class="btn btn-outline btn-sm" type="button" data-action="admin-page" data-key="${key}" data-page="${Math.min(pages,page+1)}" ${page>=pages?'disabled':''}>Siguiente</button></div>`;
+}
 
 async function loadAdminControl() {
   const notice = document.getElementById('adminControlNotice');
   if (notice) { notice.textContent = 'Cargando datos...'; notice.className = 'admin-notice'; }
   try {
+    const p = adminControlState.pages;
     const [dash, leads, orders, users, enrollments, audit] = await Promise.all([
       apiFetch('/admin/dashboard'),
-      apiFetch('/admin/leads'),
-      apiFetch('/admin/orders'),
-      apiFetch('/admin/users'),
-      apiFetch('/admin/enrollments'),
-      apiFetch('/admin/audit').catch(() => ({ audit: [] })),
+      apiFetch(`/admin/leads?page=${p.leads}&limit=50`),
+      apiFetch(`/admin/orders?page=${p.orders}&limit=50`),
+      apiFetch(`/admin/users?page=${p.users}&limit=50`),
+      apiFetch(`/admin/enrollments?page=${p.enrollments}&limit=50`),
+      apiFetch(`/admin/audit?page=${p.audit}&limit=50`).catch(() => ({ audit: [], total:0, page:1, limit:50 })),
     ]);
-    adminControlState.data = { dash, leads: leads.leads||[], orders: orders.orders||[], users: users.users||[], enrollments: enrollments.enrollments||[], audit: audit.audit||[] };
+    adminControlState.data = {
+      dash,
+      leads: leads.leads||[], leadsTotal: leads.total||0, leadsPage: leads.page||1, leadsLimit: leads.limit||50,
+      orders: orders.orders||[], ordersTotal: orders.total||0, ordersPage: orders.page||1, ordersLimit: orders.limit||50,
+      users: users.users||[], usersTotal: users.total||0, usersPage: users.page||1, usersLimit: users.limit||50,
+      enrollments: enrollments.enrollments||[], enrollmentsTotal: enrollments.total||0, enrollmentsPage: enrollments.page||1, enrollmentsLimit: enrollments.limit||50,
+      audit: audit.audit||[], auditTotal: audit.total||0, auditPage: audit.page||1, auditLimit: audit.limit||50,
+    };
     adminControlState.loaded = true;
     if (notice) { notice.textContent = 'Datos actualizados ' + new Date().toLocaleTimeString('es-CO'); notice.className = 'admin-notice is-ok'; }
     renderAdminControl();
@@ -114,7 +127,7 @@ function renderAcLeads(leads){
       ${['nuevo','contactado','calificado','cerrado','no_interesado'].map(s=>`<option value="${s}" ${s===l.estado_seguimiento?'selected':''}>${s}</option>`).join('')}
     </select>
     <button class="btn btn-outline btn-sm" type="button" data-action="admin-lead-note" data-id="${l.id}">Nota</button></td></tr>`).join('') || '<tr><td colspan="9" class="ac-empty">Sin resultados.</td></tr>'}
-  </tbody></table></div>`;
+  </tbody></table></div>${acPager('leads', adminControlState.data.leadsTotal,adminControlState.data.leadsPage,adminControlState.data.leadsLimit)}`;
 }
 function renderAcLeadsTable(leads, compact){
   if(!leads.length) return '<p class="ac-empty">Sin registros.</p>';
@@ -141,7 +154,7 @@ function renderAcOrders(orders){
         ${['pendiente','pagado','fallido','cancelado'].map(s=>`<option value="${s}" ${s===est?'selected':''}>${s}</option>`).join('')}
       </select>
       <button class="btn btn-outline btn-sm" type="button" data-action="admin-orders-export">Exportar CSV</button>
-    </div></div>${renderAcOrdersTable(filtered,false, true)}`;
+    </div></div>${renderAcOrdersTable(filtered,false, true)}${acPager('orders', adminControlState.data.ordersTotal,adminControlState.data.ordersPage,adminControlState.data.ordersLimit)}`;
 }
 function renderAcOrdersTable(orders, compact, skipEmpty){
   if(!orders.length) return '<p class="ac-empty">Sin órdenes.</p>';
@@ -165,7 +178,7 @@ function renderAcUsers(users){
     </div></div>
   <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Rol</th><th>Inscripciones</th><th>Pago</th></tr></thead><tbody>
   ${filtered.map(u=>`<tr><td>${acFmtDate(u.fecha_registro)}</td><td>${acEsc(u.nombre)}</td><td>${acEsc(u.email)}</td><td>${acEsc(u.telefono||'—')}</td><td>${acEsc(u.rol)}</td><td>${u.inscripciones||0}</td><td>${u.tiene_pago?acBadge('Sí','ac-badge--pagado'):acBadge('No','ac-badge--nuevo')}</td></tr>`).join('') || '<tr><td colspan="7" class="ac-empty">Sin resultados.</td></tr>'}
-  </tbody></table></div>`;
+  </tbody></table></div>${acPager('users', adminControlState.data.usersTotal,adminControlState.data.usersPage,adminControlState.data.usersLimit)}`;
 }
 
 function renderAcEnrollments(rows){
@@ -178,7 +191,7 @@ function renderAcEnrollments(rows){
     </div></div>
   <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Usuario</th><th>Email</th><th>Curso</th><th>Progreso</th><th>Pago</th></tr></thead><tbody>
   ${filtered.map(r=>`<tr><td>${acFmtDate(r.fecha_inscripcion)}</td><td>${acEsc(r.nombre)}</td><td>${acEsc(r.email)}</td><td>${acEsc(r.curso_titulo)}</td><td>${Number(r.progreso_total||0).toFixed(0)}%</td><td>${r.tiene_pago?acBadge('Pagado','ac-badge--pagado'):acBadge('Gratis/Pendiente','ac-badge--nuevo')}</td></tr>`).join('') || '<tr><td colspan="6" class="ac-empty">Sin resultados.</td></tr>'}
-  </tbody></table></div>`;
+  </tbody></table></div>${acPager('enrollments', adminControlState.data.enrollmentsTotal,adminControlState.data.enrollmentsPage,adminControlState.data.enrollmentsLimit)}`;
 }
 
 
@@ -186,7 +199,7 @@ function renderAcAudit(rows){
   return `<div class="ac-toolbar"><span>${rows.length} eventos</span><button class="btn btn-outline btn-sm" type="button" data-action="admin-audit-export">Exportar CSV</button></div>
   <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Admin</th><th>Entidad</th><th>ID</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td>${acFmtDate(r.creado_en)}</td><td>${acEsc(r.admin_nombre||r.admin_email||r.admin_id||'—')}</td><td>${acEsc(r.entidad)}</td><td>${acEsc(r.entidad_id)}</td><td>${acEsc(r.accion)}</td><td><code style="font-size:.75rem;white-space:pre-wrap">${acEsc(typeof r.detalle==='string'?r.detalle:JSON.stringify(r.detalle||{}))}</code></td></tr>`).join('') || '<tr><td colspan="6" class="ac-empty">Sin auditoría.</td></tr>'}
-  </tbody></table></div>`;
+  </tbody></table></div>${acPager('audit', adminControlState.data.auditTotal,adminControlState.data.auditPage,adminControlState.data.auditLimit)}`;
 }
 window.adminControlTab = function(tab){ adminControlState.tab = tab; renderAdminControl(); };
 window.adminControlRefresh = function(){ return loadAdminControl(); };
@@ -232,6 +245,7 @@ window.adminUsersExport = function(){ const rows = acFilterRows(adminControlStat
 window.adminEnrSearch = function(v){ acSearchRender('enrQ', v, '[data-action="admin-enr-search"]'); };
 window.adminEnrollmentsExport = function(){ const rows = acFilterRows(adminControlState.data?.enrollments||[], adminControlState.enrQ, ['nombre','email','curso_titulo']); if(!rows.length) return alert('No hay inscripciones.'); acExportCsv(rows,'meritodocente-enrollments.csv'); };
 window.adminAuditExport = function(){ const rows = adminControlState.data?.audit||[]; if(!rows.length) return alert('No hay auditoría.'); acExportCsv(rows,'meritodocente-audit.csv'); };
+window.adminPageChange = async function(key, page){ if (!adminControlState.pages[key]) return; adminControlState.pages[key] = Math.max(1, parseInt(page,10)||1); await loadAdminControl(); };
 function acShowDetail(title, obj) {
   const modal = document.getElementById('adminDetailModal');
   const body = document.getElementById('adminDetailBody');
