@@ -68,17 +68,49 @@ function renderAcResumen(dash) {
     </div>`;
 }
 
+function acFilterLeads(leads) {
+  const q = (adminControlState.leadQ || '').toLowerCase().trim();
+  const est = adminControlState.leadEstado || '';
+  return leads.filter(l => {
+    if (est && (l.estado_seguimiento||'nuevo') !== est) return false;
+    if (!q) return true;
+    const hay = [l.nombre,l.email,l.telefono,l.interes,l.fuente,l.notas_seguimiento].filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+}
+function acExportCsv(rows, name) {
+  const cols = Object.keys(rows[0] || {id:'',nombre:'',email:''});
+  const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  const csv = [cols.join(','), ...rows.map(r => cols.map(c => esc(typeof r[c]==='object'?JSON.stringify(r[c]):r[c])).join(','))].join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
 function renderAcLeads(leads){
-  return `<div class="ac-toolbar"><span>${leads.length} registros</span></div>
-  <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Interés</th><th>Estado</th><th>Fuente</th><th>Acción</th></tr></thead><tbody>
-  ${leads.map(l=>`<tr>
+  const filtered = acFilterLeads(leads);
+  const q = acEsc(adminControlState.leadQ||'');
+  const est = adminControlState.leadEstado||'';
+  return `<div class="ac-toolbar">
+    <span>${filtered.length} de ${leads.length} registros</span>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+      <input class="ac-inline-select" style="min-width:220px" placeholder="Buscar nombre, email, teléfono..." value="${q}" data-action="admin-lead-search" />
+      <select class="ac-inline-select" data-action="admin-lead-filter">
+        <option value="">Todos los estados</option>
+        ${['nuevo','contactado','calificado','cerrado','no_interesado'].map(s=>`<option value="${s}" ${s===est?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <button class="btn btn-outline btn-sm" type="button" data-action="admin-leads-export">Exportar CSV</button>
+    </div>
+  </div>
+  <div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>Fecha</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Interés</th><th>Estado</th><th>Notas</th><th>Fuente</th><th>Acción</th></tr></thead><tbody>
+  ${filtered.map(l=>`<tr>
     <td>${acFmtDate(l.creado_en)}</td><td>${acEsc(l.nombre)}</td><td>${acEsc(l.email)}</td><td>${acEsc(l.telefono||'—')}</td>
     <td>${acEsc(l.interes||'—')}</td>
     <td>${acBadge(l.estado_seguimiento||'nuevo', 'ac-badge--'+(l.estado_seguimiento||'nuevo'))}</td>
+    <td title="${acEsc(l.notas_seguimiento||'')}">${acEsc((l.notas_seguimiento||'—').slice(0,40))}${(l.notas_seguimiento||'').length>40?'…':''}</td>
     <td>${acEsc(l.fuente||'—')}</td>
-    <td><select class="ac-inline-select" data-action="admin-lead-status" data-id="${l.id}">
+    <td style="white-space:nowrap"><select class="ac-inline-select" data-action="admin-lead-status" data-id="${l.id}">
       ${['nuevo','contactado','calificado','cerrado','no_interesado'].map(s=>`<option value="${s}" ${s===l.estado_seguimiento?'selected':''}>${s}</option>`).join('')}
-    </select></td></tr>`).join('')}
+    </select>
+    <button class="btn btn-outline btn-sm" type="button" data-action="admin-lead-note" data-id="${l.id}">Nota</button></td></tr>`).join('') || '<tr><td colspan="9" class="ac-empty">Sin resultados.</td></tr>'}
   </tbody></table></div>`;
 }
 function renderAcLeadsTable(leads, compact){
@@ -120,6 +152,28 @@ window.adminControlRefresh = function(){ return loadAdminControl(); };
 window.adminLeadStatusChange = async function(id, estado){
   try { await apiFetch(`/admin/leads/${id}`, { method:'PATCH', body:{ estado_seguimiento: estado } }); await loadAdminControl(); }
   catch(e){ alert(e.message || 'No se pudo actualizar el lead'); }
+};
+window.adminLeadNote = async function(id){
+  const lead = (adminControlState.data?.leads||[]).find(l => String(l.id) === String(id));
+  const current = lead?.notas_seguimiento || '';
+  const notas = prompt('Nota de seguimiento para el lead #' + id + ':', current);
+  if (notas === null) return;
+  try { await apiFetch(`/admin/leads/${id}`, { method:'PATCH', body:{ notas_seguimiento: notas } }); await loadAdminControl(); }
+  catch(e){ alert(e.message || 'No se pudo guardar la nota'); }
+};
+window.adminLeadSearch = function(value){
+  adminControlState.leadQ = value || '';
+  const active = document.activeElement;
+  const selStart = active?.selectionStart, selEnd = active?.selectionEnd;
+  renderAdminControl();
+  const input = document.querySelector('[data-action="admin-lead-search"]');
+  if (input) { input.focus(); try { input.setSelectionRange(selStart, selEnd); } catch {} }
+};
+window.adminLeadFilter = function(value){ adminControlState.leadEstado = value || ''; renderAdminControl(); };
+window.adminLeadsExport = function(){
+  const rows = acFilterLeads(adminControlState.data?.leads || []);
+  if (!rows.length) return alert('No hay leads para exportar.');
+  acExportCsv(rows, 'meritodocente-leads.csv');
 };
 window.adminOrderMarkPaid = async function(id){
   if (!confirm('¿Marcar orden #' + id + ' como pagada y otorgar acceso?')) return;

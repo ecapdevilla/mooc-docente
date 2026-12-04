@@ -36,6 +36,10 @@
       'admin-control-tab': (el) => { if (typeof adminControlTab === 'function') adminControlTab(el.dataset.tab); },
       'admin-control-refresh': () => { if (typeof adminControlRefresh === 'function') adminControlRefresh(); },
       'admin-lead-status': (el) => { if (typeof adminLeadStatusChange === 'function') adminLeadStatusChange(el.dataset.id, el.value); },
+      'admin-lead-note': (el) => { if (typeof adminLeadNote === 'function') adminLeadNote(el.dataset.id); },
+      'admin-lead-search': (el) => { if (typeof adminLeadSearch === 'function') adminLeadSearch(el.value); },
+      'admin-lead-filter': (el) => { if (typeof adminLeadFilter === 'function') adminLeadFilter(el.value); },
+      'admin-leads-export': () => { if (typeof adminLeadsExport === 'function') adminLeadsExport(); },
       'admin-order-paid': (el) => { if (typeof adminOrderMarkPaid === 'function') adminOrderMarkPaid(el.dataset.id); },
       'open-login': () => openLogin(),
       'close-login': () => closeLogin(),
@@ -76,6 +80,11 @@
         const b = document.getElementById('wtpBanner');
         if (b) { b.classList.add('hidden'); b.innerHTML = ''; }
       },
+      'dismiss-reg-confirm': () => {
+        sessionStorage.removeItem('merito_reg_confirm');
+        const b = document.getElementById('regConfirmBanner');
+        if (b) { b.classList.add('hidden'); b.innerHTML = ''; }
+      },
       'open-course': (el) => openCourse(el.dataset.courseId),
       'open-module': (el) => openModule(el.dataset.courseId, accionNumero(el.dataset.moduleId)),
       'open-lesson': (el) => openLesson(el.dataset.courseId, accionNumero(el.dataset.lessonIndex)),
@@ -110,4 +119,5 @@
       document.addEventListener('click', manejarAccionDelegada);
       document.addEventListener('submit', manejarAccionDelegada);
       document.addEventListener('change', manejarAccionDelegada);
+      document.addEventListener('input', manejarAccionDelegada);
     }

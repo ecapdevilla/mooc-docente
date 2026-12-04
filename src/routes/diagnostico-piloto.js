@@ -16,17 +16,23 @@ router.use((req, res, next) => {
 });
 
 const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
-const isEnabled = () =>
-  process.env.PILOT_DIAGNOSTIC_ENABLED === 'true' &&
-  typeof process.env.PILOT_ACCESS_CODE === 'string' &&
-  process.env.PILOT_ACCESS_CODE.length >= 32 &&
-  process.env.PILOT_ACCESS_CODE.length <= 256;
+const configuredCodes = () => {
+  const codes = [];
+  const long = process.env.PILOT_ACCESS_CODE;
+  if (typeof long === 'string' && long.length >= 32 && long.length <= 256) codes.push(long);
+  const short = process.env.PILOT_SHORT_CODE;
+  if (typeof short === 'string' && short.length >= 6 && short.length <= 64) codes.push(short);
+  return codes;
+};
+const isEnabled = () => process.env.PILOT_DIAGNOSTIC_ENABLED === 'true' && configuredCodes().length > 0;
 
 const isValidAccessCode = (supplied) => {
   if (!isEnabled() || typeof supplied !== 'string') return false;
-  const expectedHash = Buffer.from(hash(process.env.PILOT_ACCESS_CODE), 'hex');
   const suppliedHash = Buffer.from(hash(supplied), 'hex');
-  return crypto.timingSafeEqual(expectedHash, suppliedHash);
+  return configuredCodes().some((code) => {
+    const expectedHash = Buffer.from(hash(code), 'hex');
+    return crypto.timingSafeEqual(expectedHash, suppliedHash);
+  });
 };
 
 const accessCodeLimiter = rateLimit({

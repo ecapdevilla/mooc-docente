@@ -206,7 +206,8 @@ describe('Interfaz administrativa del diagnóstico piloto', () => {
     try {
       const shortcut = document.getElementById('adminDashboardShortcut');
       expect(shortcut.style.display).toBe('flex');
-      shortcut.querySelector('button').click();
+      const diagBtn = shortcut.querySelector('[data-view="admin-diagnostic"]') || shortcut.querySelector('button');
+      diagBtn.click();
       await waitFor(() => document.getElementById('adminExamSelect').options.length === 1);
       expect(document.getElementById('view-admin-diagnostic').classList.contains('hidden')).toBe(false);
 

@@ -13,6 +13,27 @@
       const firstName = state.user?.nombre?.split(' ')[0] || 'docente';
       document.getElementById('welcomeTitle').textContent = `Hola, ${firstName}!`;
 
+      // Confirmación de registro guardado
+      const regBanner = document.getElementById('regConfirmBanner');
+      if (regBanner) {
+        const raw = sessionStorage.getItem('merito_reg_confirm');
+        if (raw) {
+          try {
+            const d = JSON.parse(raw);
+            const when = d.at ? new Date(d.at).toLocaleString('es-CO') : '';
+            regBanner.classList.remove('hidden');
+            regBanner.innerHTML = `
+              <div class="wtp-banner__copy">
+                <strong><i class="fas fa-check-circle"></i> Registro guardado correctamente</strong>
+                <p>${d.nombre ? d.nombre + ', ' : ''}tu cuenta fue creada${d.id ? ' (ID #' + d.id + ')' : ''}${when ? ' el ' + when : ''}. Ya puedes explorar cursos y hacer el diagnóstico.</p>
+              </div>
+              <div class="wtp-banner__actions">
+                <button class="btn btn-ghost btn-sm" data-action="dismiss-reg-confirm">Entendido</button>
+              </div>`;
+          } catch { regBanner.classList.add('hidden'); regBanner.innerHTML=''; }
+        } else { regBanner.classList.add('hidden'); regBanner.innerHTML=''; }
+      }
+
       // WTP / piloto banner (post-registro)
       const wtpBanner = document.getElementById('wtpBanner');
       if (wtpBanner) {

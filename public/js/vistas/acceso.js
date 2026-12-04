@@ -55,8 +55,7 @@
         updateNavbar();
         trackEvent('registro', { fuente: 'landing' });
         localStorage.setItem('merito_wtp_prompt', '1');
-
-        alert(`¡Felicidades ${nombre.split(' ')[0]}! 🎉\n\nTu cuenta está activa y tu progreso se guardará en la nube.`);
+        sessionStorage.setItem('merito_reg_confirm', JSON.stringify({ nombre: nombre.split(' ')[0], email: data.user?.email || email, id: data.user?.id || null, at: new Date().toISOString() }));
 
         showView('dashboard');
       } catch (err) {
@@ -175,13 +174,15 @@
       status.textContent = 'Enviando...';
       status.className = 'pilot-lead-status';
       try {
-        await apiFetch('/pilot/leads', {
+        const res = await apiFetch('/pilot/leads', {
           method: 'POST',
           body: { nombre, email, telefono, interes, rango_precio, rol, consentimiento, fuente: 'landing_piloto' }
         });
         trackEvent('lead_piloto', { interes, rango_precio: rango_precio || null });
         event.target.reset();
-        status.textContent = '¡Gracias! Te contactaremos para el piloto.';
+        const leadId = res?.lead?.id ? ` #${res.lead.id}` : '';
+        const when = res?.lead?.creado_en ? new Date(res.lead.creado_en).toLocaleString('es-CO') : new Date().toLocaleString('es-CO');
+        status.innerHTML = `<i class="fas fa-check-circle"></i> <strong>Guardado correctamente.</strong> Registro${leadId} · ${when}. Te contactaremos por correo o WhatsApp.`;
         status.className = 'pilot-lead-status is-ok';
       } catch (err) {
         status.textContent = err.message || 'No pudimos registrar tu interés. Intenta de nuevo.';
@@ -243,7 +244,8 @@
       try {
         const res = await apiFetch('/orders', { method: 'POST', body: { nombre, email, telefono, plan, metodo_pago } });
         trackEvent('lead_piloto', { interes: 'compra', plan, metodo_pago });
-        status.textContent = `Orden #${res.order.id} creada. Completa el pago para activar tu acceso.`;
+        const when = res?.order?.creado_en ? new Date(res.order.creado_en).toLocaleString('es-CO') : new Date().toLocaleString('es-CO');
+        status.innerHTML = `<i class="fas fa-check-circle"></i> <strong>Guardado correctamente.</strong> Orden #${res.order.id} · ${when}. Completa el pago para activar tu acceso.`;
         status.className = 'pilot-lead-status is-ok';
         const p = res.payment || {};
         const links = [];
@@ -277,10 +279,12 @@
       if (btn) btn.disabled = true;
       if (status) { status.textContent = 'Registrando...'; status.className = 'pilot-lead-status'; }
       try {
-        await apiFetch('/virtual-classes/interest', { method: 'POST', body: { nombre, email, telefono } });
+        const res = await apiFetch('/virtual-classes/interest', { method: 'POST', body: { nombre, email, telefono } });
         trackEvent('lead_piloto', { interes: 'clase_virtual' });
         form.reset();
-        if (status) { status.textContent = '¡Listo! Te avisaremos de la próxima clase virtual semanal.'; status.className = 'pilot-lead-status is-ok'; }
+        const ref = res?.id ? ` #${res.id}` : (res?.lead?.id ? ` #${res.lead.id}` : '');
+        const when = new Date().toLocaleString('es-CO');
+        if (status) { status.innerHTML = `<i class="fas fa-check-circle"></i> <strong>Guardado correctamente.</strong> Interés registrado${ref} · ${when}. Te avisaremos de la próxima clase.`; status.className = 'pilot-lead-status is-ok'; }
       } catch (err) {
         if (status) { status.textContent = err.message || 'No pudimos registrar tu interés.'; status.className = 'pilot-lead-status is-error'; }
       } finally {
@@ -304,10 +308,12 @@
       if (btn) btn.disabled = true;
       if (status) { status.textContent = 'Registrando...'; status.className = 'pilot-lead-status'; }
       try {
-        await apiFetch(`/virtual-classes/${classId}/register`, { method: 'POST', body: { nombre, email, telefono } });
+        const res = await apiFetch(`/virtual-classes/${classId}/register`, { method: 'POST', body: { nombre, email, telefono } });
         trackEvent('lead_piloto', { interes: 'clase_virtual', classId });
         form.reset();
-        if (status) { status.textContent = 'Inscripción registrada. Te contactaremos con el enlace de la clase.'; status.className = 'pilot-lead-status is-ok'; }
+        const ref = res?.registration?.id ? ` #${res.registration.id}` : (res?.id ? ` #${res.id}` : '');
+        const when = new Date().toLocaleString('es-CO');
+        if (status) { status.innerHTML = `<i class="fas fa-check-circle"></i> <strong>Guardado correctamente.</strong> Inscripción${ref} · ${when}. Te contactaremos con el enlace de la clase.`; status.className = 'pilot-lead-status is-ok'; }
       } catch (err) {
         if (status) { status.textContent = err.message || 'No pudimos registrar tu inscripción.'; status.className = 'pilot-lead-status is-error'; }
       } finally {
