@@ -707,27 +707,60 @@
        MODAL CHECKOUT / PAGO
   ============================================================ -->
   <div class="modal-overlay" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutDialogTitle">
-    <div class="badge-modal auth-modal checkout-modal">
-      <h3 id="checkoutDialogTitle"><i class="fas fa-credit-card" aria-hidden="true"></i> Activar curso completo</h3>
-      <p class="auth-modal__intro">Promoción lanzamiento: <strong>$50.000 COP</strong> para los primeros 100 registrados — acceso completo + 1 clase virtual semanal en vivo.</p>
-      <form id="checkoutForm" class="auth-form" data-action="handle-checkout">
-        <div class="form-group"><label class="form-label" for="checkoutNombre">Nombre completo</label><input type="text" id="checkoutNombre" class="form-input" required></div>
-        <div class="form-group"><label class="form-label" for="checkoutEmail">Correo electrónico</label><input type="email" id="checkoutEmail" class="form-input" required></div>
-        <div class="form-group"><label class="form-label" for="checkoutTelefono">Celular (WhatsApp)</label><input type="tel" id="checkoutTelefono" class="form-input" placeholder="Ej: 3001234567"></div>
-        <div class="form-group"><label class="form-label" for="checkoutMetodo">Método de pago preferido</label>
-          <select id="checkoutMetodo" class="form-input">
-            <option value="wompi">Wompi / tarjeta / PSE / Nequi</option>
-            <option value="nequi">Nequi</option>
-            <option value="transferencia">Transferencia Bancolombia</option>
-            <option value="manual">Quiero que me contacten</option>
-          </select>
+    <div class="checkout-modal-shell">
+      <button class="checkout-close" type="button" data-action="close-checkout" aria-label="Cerrar"><i class="fas fa-times"></i></button>
+      <div class="checkout-head">
+        <span class="checkout-eyebrow"><i class="fas fa-bolt" aria-hidden="true"></i> Promoción primeros 100 registrados</span>
+        <h3 id="checkoutDialogTitle">Activa tu acceso completo</h3>
+        <p class="checkout-head__sub">Curso completo + simulacros + 1 clase virtual semanal en vivo.</p>
+        <div class="checkout-price">
+          <span class="checkout-price__amount">$50.000</span>
+          <span class="checkout-price__currency">COP</span>
+          <span class="checkout-price__meta">pago único · acceso completo</span>
         </div>
-        <input type="hidden" id="checkoutPlan" value="diciembre_completo">
-        <div id="checkoutStatus" class="pilot-lead-status" aria-live="polite"></div>
-        <div id="checkoutPaymentInfo" class="checkout-payment-info hidden"></div>
-        <button type="submit" class="btn btn-primary btn-block" id="checkoutSubmitBtn"><i class="fas fa-lock" aria-hidden="true"></i> Continuar al pago</button>
-      </form>
-      <button class="btn btn-outline btn-block" type="button" data-action="close-checkout" style="margin-top:.5rem;">Cerrar</button>
+      </div>
+      <div class="checkout-body">
+        <div class="checkout-summary">
+          <p class="checkout-summary__title">Incluye</p>
+          <ul class="checkout-summary__list">
+            <li><i class="fas fa-check-circle"></i> Acceso completo a cursos y simulacros</li>
+            <li><i class="fas fa-check-circle"></i> 1 clase virtual semanal en vivo</li>
+            <li><i class="fas fa-check-circle"></i> Retroalimentación y seguimiento</li>
+          </ul>
+          <div class="checkout-trust">
+            <span><i class="fas fa-shield-alt"></i> Pago seguro por Wompi</span>
+            <span><i class="fab fa-whatsapp"></i> Soporte por WhatsApp</span>
+          </div>
+        </div>
+        <form id="checkoutForm" class="checkout-form" data-action="handle-checkout">
+          <div class="checkout-field">
+            <label class="form-label" for="checkoutNombre">Nombre completo</label>
+            <input type="text" id="checkoutNombre" class="form-input" placeholder="Tu nombre" required autocomplete="name">
+          </div>
+          <div class="checkout-field">
+            <label class="form-label" for="checkoutEmail">Correo electrónico</label>
+            <input type="email" id="checkoutEmail" class="form-input" placeholder="tu@correo.com" required autocomplete="email">
+          </div>
+          <div class="checkout-field">
+            <label class="form-label" for="checkoutTelefono">Celular (WhatsApp)</label>
+            <input type="tel" id="checkoutTelefono" class="form-input" placeholder="Ej: 3001234567" autocomplete="tel">
+          </div>
+          <div class="checkout-field">
+            <label class="form-label" for="checkoutMetodo">Método de pago</label>
+            <select id="checkoutMetodo" class="form-input">
+              <option value="wompi">Tarjeta / PSE / Nequi (Wompi)</option>
+              <option value="nequi">Nequi directo</option>
+              <option value="transferencia">Transferencia Bancolombia</option>
+              <option value="manual">Quiero que me contacten</option>
+            </select>
+          </div>
+          <input type="hidden" id="checkoutPlan" value="diciembre_completo">
+          <div id="checkoutStatus" class="pilot-lead-status checkout-status" aria-live="polite"></div>
+          <div id="checkoutPaymentInfo" class="checkout-payment-info hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block checkout-submit" id="checkoutSubmitBtn"><i class="fas fa-lock" aria-hidden="true"></i> Continuar al pago seguro</button>
+          <p class="checkout-footnote"><i class="fas fa-info-circle"></i> Al continuar, creamos tu orden y te llevamos al pago. El acceso se activa al confirmarse.</p>
+        </form>
+      </div>
     </div>
   </div>
 

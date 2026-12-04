@@ -3430,13 +3430,46 @@
 /* ============================================================
    PROMOCIÓN DICIEMBRE / CHECKOUT / CLASE VIRTUAL
    ============================================================ */
-.checkout-modal { max-width: 560px; }
-.checkout-payment-info { margin-top: .75rem; }
-.checkout-payment-box { background: rgba(20,40,75,.04); border: 1px solid rgba(20,40,75,.12); border-radius: 12px; padding: 1rem; }
-.checkout-payment-box p { margin: 0 0 .75rem; color: #334155; font-size: .95rem; }
+.checkout-modal-shell { position: relative; width: min(920px, calc(100vw - 2rem)); background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 24px 80px rgba(15,23,42,.28); }
+.checkout-close { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border: 0; border-radius: 10px; background: rgba(255,255,255,.18); color: #fff; cursor: pointer; z-index: 2; }
+.checkout-close:hover { background: rgba(255,255,255,.28); }
+.checkout-head { padding: 2rem 2rem 1.5rem; background: linear-gradient(135deg, #14284b 0%, #1d4ed8 100%); color: #fff; }
+.checkout-eyebrow { display: inline-flex; gap: .45rem; align-items: center; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: rgba(255,255,255,.14); padding: .35rem .7rem; border-radius: 999px; }
+.checkout-head h3 { margin: .9rem 0 .35rem; font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.15; color: #fff; }
+.checkout-head__sub { margin: 0; color: rgba(255,255,255,.88); font-size: .98rem; }
+.checkout-price { margin-top: 1.25rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .6rem; }
+.checkout-price__amount { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 800; line-height: 1; }
+.checkout-price__currency { font-size: 1rem; font-weight: 700; opacity: .9; }
+.checkout-price__meta { font-size: .85rem; color: rgba(255,255,255,.82); margin-left: .25rem; }
+.checkout-body { display: grid; grid-template-columns: 280px 1fr; gap: 0; }
+.checkout-summary { padding: 1.5rem; background: #f8fafc; border-right: 1px solid #e2e8f0; }
+.checkout-summary__title { margin: 0 0 .75rem; font-weight: 700; color: #14284b; font-size: .9rem; text-transform: uppercase; letter-spacing: .03em; }
+.checkout-summary__list { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: .7rem; }
+.checkout-summary__list li { display: flex; gap: .6rem; color: #334155; font-size: .92rem; line-height: 1.4; }
+.checkout-summary__list i { color: #16a34a; margin-top: .15rem; }
+.checkout-trust { display: grid; gap: .55rem; font-size: .82rem; color: #475569; }
+.checkout-trust span { display: flex; gap: .5rem; align-items: center; }
+.checkout-trust i { color: #1d4ed8; width: 16px; }
+.checkout-form { padding: 1.5rem; display: grid; gap: .9rem; }
+.checkout-field .form-label { display: block; margin-bottom: .35rem; font-size: .85rem; font-weight: 600; color: #334155; }
+.checkout-field .form-input { width: 100%; padding: .75rem .9rem; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; color: #0f172a; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.checkout-field .form-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37,99,235,.12); }
+.checkout-status { min-height: 1.2rem; font-size: .88rem; }
+.checkout-payment-info { margin-top: 0; }
+.checkout-payment-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 1rem; }
+.checkout-payment-box p { margin: 0 0 .75rem; color: #166534; font-size: .92rem; font-weight: 500; }
 .checkout-payment-box ul { margin: 0 0 .75rem; padding-left: 1.1rem; color: #334155; }
 .checkout-payment-actions { display: grid; gap: .5rem; }
 .checkout-payment-actions .btn { text-decoration: none; }
+.checkout-submit { padding: .9rem 1rem; font-size: 1rem; font-weight: 700; border-radius: 12px; }
+.checkout-footnote { margin: 0; font-size: .78rem; color: #64748b; text-align: center; line-height: 1.4; }
+.checkout-footnote i { color: #94a3b8; }
+@media (max-width: 760px) {
+  .checkout-body { grid-template-columns: 1fr; }
+  .checkout-summary { border-right: 0; border-bottom: 1px solid #e2e8f0; }
+  .checkout-head, .checkout-form, .checkout-summary { padding: 1.25rem; }
+  .checkout-close { background: rgba(0,0,0,.18); }
+}
 
 .virtual-class-section { padding: 4rem 0; background: linear-gradient(180deg, #f8fafc 0%, #eef4ff 100%); }
 .virtual-class-card { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; background: #fff; border: 1px solid rgba(20,40,75,.1); border-radius: 16px; padding: 2rem; box-shadow: 0 8px 30px rgba(20,40,75,.06); }
