@@ -21,4 +21,4 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
       - run: node --check public/diagnosticoPiloto.js
-      - run: npx --no-install jest --runInBand --runTestsByPath tests/merito360-route.test.js
+      - run: npx --no-install jest --runInBand --runTestsByPath tests/merito360-route.test.js tests/spa-ruta.test.js tests/learning-experience.test.js tests/ui-design.test.js tests/pilot-diagnostic-isolation.test.js
