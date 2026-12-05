@@ -688,3 +688,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .merito360-step strong { color: #176b5e; }
 .merito360-step p { margin: .45rem 0 0; }
 @media (max-width: 480px) { .merito360-route { padding: .85rem; } .merito360-step { padding: .65rem; } }
+
+.merito360-link { display: inline-block; margin-top: .65rem; padding: .5rem .75rem; border-radius: .45rem; background: #176b5e; color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.merito360-link:hover { background: #124e45; color: #fff; }
+.merito360-link:focus-visible { outline: 3px solid #173c37; outline-offset: 3px; }
