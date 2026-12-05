@@ -291,6 +291,62 @@ const validateResult = (payload) => {
 
 const formatPercent = (value) => `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
 
+// Mérito360: recommendations based on scored categories, not official cutoffs.
+const buildMerito360Route = (categoryRows) => {
+  const normalizeCategory = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const recommendations = [
+    [/planeacion|curricul/, 'Revisa objetivos de aprendizaje, coherencia curricular y diseño de secuencias.', 'Fundamentos de Pedagogía y Didáctica', '/#/curso/mod1'],
+    [/evaluacion|evidencia/, 'Revisa las justificaciones de tus errores y practica decisiones de evaluación formativa.', 'Fundamentos de Pedagogía y Didáctica', '/#/leccion/mod1/4'],
+    [/didactica|razonamiento/, 'Practica casos de aula y compara alternativas de intervención pedagógica.', 'Fundamentos de Pedagogía y Didáctica', '/#/curso/mod1'],
+    [/inclusion|convivencia|derecho/, 'Estudia casos de inclusión, convivencia y protección de derechos; contrasta las explicaciones con sus fuentes.', 'Legislación Educativa Colombiana', '/#/curso/mod2'],
+    [/normativ|etica|gestion escolar/, 'Refuerza la lectura de normas educativas y su aplicación en casos escolares.', 'Legislación Educativa Colombiana', '/#/curso/mod2'],
+  ];
+  return [...categoryRows]
+    .sort((a, b) => a.percent - b.percent || a.category.localeCompare(b.category, 'es'))
+    .map((item) => {
+      const match = recommendations.find(([pattern]) => pattern.test(normalizeCategory(item.category)));
+      return {
+        category: item.category,
+        percent: item.percent,
+        priority: item.percent < 60 ? 'Refuerzo prioritario' : item.percent < 80 ? 'Consolidación' : 'Mantenimiento',
+        activity: match ? match[1] : 'Revisa la retroalimentación de esta categoría y practica casos relacionados.',
+        course: match ? match[2] : null,
+        href: match ? match[3] : null,
+      };
+    });
+};
+
+const renderMerito360Route = (result, categoryRows) => {
+  const route = document.createElement('section');
+  route.className = 'merito360-route';
+  route.setAttribute('aria-labelledby', 'merito360-title');
+  const heading = appendText(route, 'h3', 'Mérito360 · Tu ruta de preparación');
+  heading.id = 'merito360-title';
+  appendText(route, 'p', 'Empieza por las categorías con menos aciertos. Estas recomendaciones son orientativas y no predicen tu resultado en el concurso.', 'result-disclaimer');
+  appendText(route, 'p', 'Los recursos se abren en otra pestaña para conservar tus resultados. Si no tienes una sesión iniciada, tendrás que acceder a tu cuenta y volver a abrir el recurso.');
+  const studyList = document.createElement('ol');
+  studyList.className = 'merito360-list';
+  for (const item of buildMerito360Route(categoryRows)) {
+    const entry = document.createElement('li');
+    entry.className = 'merito360-step';
+    appendText(entry, 'h4', item.category);
+    appendText(entry, 'strong', item.priority + ' · ' + formatPercent(item.percent));
+    appendText(entry, 'p', item.activity);
+    if (item.href) {
+      const link = appendText(entry, 'a', 'Explorar: ' + item.course + ' (nueva pestaña)', 'merito360-link');
+      link.href = item.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    } else {
+      appendText(entry, 'p', 'Actividad disponible: revisión de las explicaciones del diagnóstico.');
+    }
+    studyList.append(entry);
+  }
+  route.append(studyList);
+  appendText(route, 'p', 'Después del refuerzo, realiza otra práctica para contrastar tus avances. Los niveles de prioridad son reglas de orientación interna, no umbrales oficiales.', 'result-disclaimer');
+  result.append(route);
+};
+
 const renderResult = (rawPayload) => {
   const payload = validateResult(rawPayload);
   const result = element('result');
@@ -389,39 +445,7 @@ const renderResult = (rawPayload) => {
   insights.append(strength, reinforce);
   result.append(insights);
 
-  // Mérito360: study guidance derived only from the server's scored categories.
-  // Thresholds are educational heuristics, not official passing scores.
-  const route = document.createElement('section');
-  route.className = 'merito360-route';
-  appendText(route, 'h3', 'Mérito360 · Tu ruta de preparación');
-  appendText(route, 'p', 'Empieza por las categorías con menos aciertos. Estas recomendaciones son orientativas y no predicen tu resultado en el concurso.', 'result-disclaimer');
-  const normalizeCategory = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const recommendations = [
-    [/planeacion|curricul/, 'Revisa objetivos de aprendizaje, coherencia curricular y diseño de secuencias.', 'Fundamentos de Pedagogía y Didáctica'],
-    [/evaluacion|evidencia/, 'Revisa las justificaciones de tus errores y practica decisiones de evaluación formativa.', null],
-    [/didactica|razonamiento/, 'Practica casos de aula y compara alternativas de intervención pedagógica.', 'Fundamentos de Pedagogía y Didáctica'],
-    [/inclusion|convivencia|derecho/, 'Estudia casos de inclusión, convivencia y protección de derechos; contrasta las explicaciones con sus fuentes.', 'Legislación Educativa Colombiana'],
-    [/normativ|etica|gestion escolar/, 'Refuerza la lectura de normas educativas y su aplicación en casos escolares.', 'Legislación Educativa Colombiana'],
-  ];
-  const ordered = [...categoryRows].sort((a, b) => a.percent - b.percent || a.category.localeCompare(b.category, 'es'));
-  const studyList = document.createElement('ol');
-  studyList.className = 'merito360-list';
-  for (const item of ordered) {
-    const match = recommendations.find(([pattern]) => pattern.test(normalizeCategory(item.category)));
-    const entry = document.createElement('li');
-    entry.className = 'merito360-step';
-    appendText(entry, 'h4', item.category);
-    const priority = item.percent < 60 ? 'Refuerzo prioritario' : item.percent < 80 ? 'Consolidación' : 'Mantenimiento';
-    appendText(entry, 'strong', priority + ' · ' + formatPercent(item.percent));
-    appendText(entry, 'p', match ? match[1] : 'Revisa la retroalimentación de esta categoría y practica casos relacionados.');
-    if (match && match[2]) appendText(entry, 'p', 'Curso relacionado para explorar: ' + match[2] + '.');
-    else appendText(entry, 'p', 'Actividad disponible: revisión de las explicaciones del diagnóstico.');
-    studyList.append(entry);
-  }
-  route.append(studyList);
-  appendText(route, 'p', 'Después del refuerzo, realiza otra práctica para contrastar tus avances. Los niveles de prioridad son reglas de orientación interna, no umbrales oficiales.', 'result-disclaimer');
-  result.append(route);
-
+  renderMerito360Route(result, categoryRows);
 
   appendText(result, 'h3', 'Retroalimentación por pregunta');
   appendText(result, 'p', 'Abre cada pregunta para consultar tu respuesta y la explicación recibida.', 'muted');
