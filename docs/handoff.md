@@ -1,6 +1,7 @@
 # Handoff — estado y siguientes pasos
 
 **Actualizado:** 2026-11-10 (piloto situacional publicado en producción, commit `4502261`; calificación segura deshabilitada en prod hasta aplicar `20261101_lesson_quiz_responses.sql` — ver §2 quater y §3 P0)
+**Revisión Playbook v2 (2026-12-18):** CI/CodeQL/Dependabot/monitor añadidos, cabeceras de seguridad ampliadas, fix de sintaxis en `public/js/vistas/admin-control.js`, CORS/rate-limit/logs/HS256/XLSX atendidos, P0 de producción verificado (`lesson_quiz_responses` existe) y producción `72da826` con `check:prod` OK; 31 suites / 215 pruebas en local. Detalle en `docs/AUDITORIA_PLAYBOOK.md` y `SECURITY.md`.
 **Rama de producción:** `main` (histórico publicado durante la reconstrucción: `recovery/integracion-20261031`)
 **Suites:** 27/27 y 202/202 en verde en la verificación de 2026-11-06. En la sesión del 2026-11-10 la base local de esta máquina no autenticó (`localhost:5432` para el usuario `postgres`) ni Docker Desktop estaba operativo: las únicas suites ejecutadas fueron las 4 suites simuladas de seguridad (20/20) y `spa-modular` (10/10). `npm test` completo queda pendiente en la máquina de trabajo
 **Base de desarrollo:** PostgreSQL local `meritodocente` (`127.0.0.1:5432`) preparada

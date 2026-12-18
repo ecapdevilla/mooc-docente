@@ -38,6 +38,13 @@ Revisión realizada el 2026-12-18 sobre `main` (`be8aacf` + mejoras de esta iter
 
 **Total: 51 / 60 = 85,0 % — Avanzado.**
 
+## 3.bis Evidencia de cierre de la revisión (2026-12-18)
+- **Correcciones aplicadas tras CodeQL:** fix de sintaxis en `public/js/vistas/admin-control.js` (bloqueaba la carga del script), CORS sin wildcard por defecto, rate limit en rutas HTML, sanitización de logs de error, detección de host Supabase con `URL`, verificación JWT con `HS256` explícito y normalización de Buffer XLSX.
+- **CI/CodeQL:** CI `50335418235` ✅ (sintaxis, secretos, audit, SBOM, PostgreSQL 17, migraciones, seed y Jest) y CodeQL `50335418146` ✅ sobre `72da826`; se cerraron 15 hallazgos (11 corregidos y 4 descartados con justificación: 3 regex solo de pruebas y 1 falso positivo de auth con JWT HS256 + usuario activo en BD). **0 alertas abiertas.**
+- **Producción:** deploy `72da826` en https://mooc-docente.vercel.app; `npm run check:prod` ✅ (health, cursos, CSP, cabeceras ampliadas); monitor programado añadido.
+- **Pruebas locales:** PostgreSQL 17 temporal + `db:preparar` + `seed`: **31 suites / 215 pruebas Jest en verde**.
+- **Nota:** no se creó tag nuevo; el último tag existente del repositorio permanece intacto. Los archivos locales sin trackear `docs/formulacion-proyecto.md` y `tmp_check.js` no se tocaron ni se commitearon.
+
 ## 4. Próximos pasos recomendados (no bloqueantes)
 1. Migrar los 55 atributos `style` a clases CSS y retirar `'unsafe-inline'` de `style-src`.
 2. Añadir E2E Playwright + axe para login, curso, evaluación y diagnóstico.

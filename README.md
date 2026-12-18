@@ -96,7 +96,7 @@ npm run check:prod   # verificación de producción (health, cursos, CSP y cabec
 ```
 
 CI en GitHub Actions (`.github/workflows/ci.yml`) ejecuta `npm ci`, `check:syntax`, `check:secrets`, `audit:prod`, SBOM, `db:preparar`, `seed` y Jest sobre PostgreSQL 17. También hay CodeQL, Dependabot y monitor de producción cada 30 min.
-Revisión Playbook v2 y brechas: `docs/AUDITORIA_PLAYBOOK.md`. Política de seguridad: `SECURITY.md`.
+Revisión Playbook v2 y brechas: `docs/AUDITORIA_PLAYBOOK.md`. Política de seguridad: `SECURITY.md`. Revisión 2026-12-18: CI/CodeQL/monitor activos, cabeceras ampliadas, fix de sintaxis en `admin-control.js`, 31 suites / 215 pruebas en verde y producción verificada con `check:prod`.
 
 ## Estructura del proyecto
 
