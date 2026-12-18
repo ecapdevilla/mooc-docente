@@ -53,8 +53,12 @@ app.use((req, res, next) => {
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   next();
 });
+const corsOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*',
+  origin: corsOrigins.length > 0 ? corsOrigins : false,
   credentials: true,
 }));
 
@@ -90,6 +94,11 @@ const limiter = rateLimit({
   message: { error: 'Demasiadas peticiones, intenta nuevamente en 15 minutos.' },
 });
 app.use('/api/', limiter);
+const pageLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  message: { error: 'Demasiadas peticiones, intenta nuevamente en 15 minutos.' },
+});
 
 // Dev logging vs production
 if (process.env.NODE_ENV === 'development') {
@@ -143,16 +152,16 @@ const rootDir = path.join(__dirname, '..');
 
 app.use(express.static(publicDir));
 
-app.get('/diagnostico-piloto', (req, res) => {
+app.get('/diagnostico-piloto', pageLimiter, (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.sendFile(path.join(rootDir, 'diagnosticoPiloto.html'));
 });
 
-app.get('/', (req, res) => {
+app.get('/', pageLimiter, (req, res) => {
   res.sendFile(path.join(rootDir, 'indexInicial.html'));
 });
 
-app.get('/indexInicial.html', (req, res) => {
+app.get('/indexInicial.html', pageLimiter, (req, res) => {
   res.sendFile(path.join(rootDir, 'indexInicial.html'));
 });
 
@@ -163,11 +172,6 @@ if (fs.existsSync(swaggerPath)) {
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc));
   app.get('/api-docs', (req, res) => res.redirect('/api-docs'));
 }
-
-// Serve the official SPA as entry point
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, '../indexInicial.html'));
-});
 
 // 404 handler
 app.use((req, res) => {
@@ -188,6 +192,9 @@ app.use((err, req, res, next) => {
 
   const status = esCuerpoInvalido ? 400 : err.status || err.statusCode || 500;
   const isDevelopment = process.env.NODE_ENV === 'development';
+  const safeLog = (value, max = 300) => String(value ?? '').replace(/[\r\n\t]/g, ' ').slice(0, max);
+  const logMethod = safeLog(req.method, 10);
+  const logUrl = safeLog(req.originalUrl, 300);
 
   if (status >= 500) {
     console.error('❌ Server error:', err);
@@ -198,12 +205,12 @@ app.use((err, req, res, next) => {
     const bytes = Buffer.byteLength(String((err && err.body) || ''));
 
     console.warn(
-      `⚠️  ${req.method} ${req.originalUrl} -> ${status}: cuerpo JSON inválido (${bytes} bytes)`
+      `⚠️  ${logMethod} ${logUrl} -> ${status}: cuerpo JSON inválido (${bytes} bytes)`
     );
   } else {
     // Se registra el contexto mínimo: imprimir `err` volcaría el cuerpo
     // recibido, que puede contener credenciales.
-    console.warn(`⚠️  ${req.method} ${req.originalUrl} -> ${status}: ${err.message}`);
+    console.warn(`⚠️  ${logMethod} ${logUrl} -> ${status}: ${safeLog(err.message)}`);
   }
 
   res.status(status).json({

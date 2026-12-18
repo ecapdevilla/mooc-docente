@@ -541,7 +541,9 @@ const parseWorksheet = (xml, sharedStrings) => {
 };
 
 const parseXlsxImport = async (buffer) => {
-  const contents = inspectXlsxArchive(buffer);
+  const safeBuffer = Buffer.isBuffer(buffer) ? Buffer.from(buffer) : null;
+  if (!safeBuffer) throw new Error('El archivo está vacío o supera el límite de 2 MB.');
+  const contents = inspectXlsxArchive(safeBuffer);
   const contentTypes = decodeXml(contents, '[Content_Types].xml');
   if (/macroenabled|vbaProject|activeX|oleObject/i.test(contentTypes)) {
     throw new Error('No se admiten macros ni contenido activo en el archivo XLSX.');

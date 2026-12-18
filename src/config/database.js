@@ -4,9 +4,15 @@ const { Pool } = require('pg');
 const isProduction = process.env.NODE_ENV === 'production';
 const databaseUrl = process.env.DATABASE_URL;
 const sslCa = process.env.DB_SSL_CA?.replace(/\\n/g, '\n');
-const isSupabase = databaseUrl
-  ? /aws-[a-z0-9-]+\.pooler\.supabase\.com/.test(databaseUrl)
-  : false;
+let isSupabase = false;
+if (databaseUrl) {
+  try {
+    const host = new URL(databaseUrl).hostname.toLowerCase();
+    isSupabase = host.endsWith('.pooler.supabase.com');
+  } catch {
+    isSupabase = false;
+  }
+}
 
 if (!databaseUrl) {
   console.error('❌ DATABASE_URL not defined. Check .env file.');

@@ -3,12 +3,19 @@ const { pool } = require('../config/database');
 
 const authenticate = async (req, res, next) => {
   try {
-    const token = req.headers.authorization?.split(' ')[1];
+    const header = req.headers.authorization;
+    if (typeof header !== 'string' || !header.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'No se proporcionó token de autenticación' });
+    }
+    const token = header.slice(7).trim();
     if (!token) {
       return res.status(401).json({ error: 'No se proporcionó token de autenticación' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    if (!decoded || typeof decoded !== 'object' || decoded.id == null) {
+      return res.status(401).json({ error: 'Token inválido' });
+    }
     const { rows } = await pool.query(
       'SELECT id, nombre, email, rol, activo FROM users WHERE id = $1 AND activo = TRUE',
       [decoded.id]

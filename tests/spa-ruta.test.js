@@ -1,4 +1,4 @@
-/**
+﻿/**
  * T2.2 · Router por hash.
  *
  * Cubre tres frentes: contrato estático del archivo y su lugar en el pipeline,
@@ -15,7 +15,7 @@ jest.setTimeout(30000);
 
 const FUENTE_RUTA = fs.readFileSync(path.join(RAIZ, 'public', 'js', 'nucleo', 'ruta.js'), 'utf8');
 
-const SCRIPTS = [...HTML_SPA.matchAll(/<script\s+src="([^"]+)"><\/script>/g)].map(
+const SCRIPTS = [...HTML_SPA.matchAll(/<script\s+src="([^"]+)"><\/script\s*>/g)].map(
   (coincidencia) => coincidencia[1]
 );
 

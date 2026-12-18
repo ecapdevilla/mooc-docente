@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Contrato de la Etapa 1: el SPA está modularizado.
  *
  * `indexInicial.html` ya no contiene estilos ni lógica en línea: enlaza
@@ -20,7 +20,7 @@ const RAIZ = path.join(__dirname, '..');
 const HTML_SPA = fs.readFileSync(path.join(RAIZ, 'indexInicial.html'), 'utf8');
 const VERCEL = JSON.parse(fs.readFileSync(path.join(RAIZ, 'vercel.json'), 'utf8'));
 
-const scriptsDelSpa = [...HTML_SPA.matchAll(/<script\s+src="([^"]+)"><\/script>/g)].map(
+const scriptsDelSpa = [...HTML_SPA.matchAll(/<script\s+src="([^"]+)"><\/script\s*>/g)].map(
   (coincidencia) => coincidencia[1]
 );
 

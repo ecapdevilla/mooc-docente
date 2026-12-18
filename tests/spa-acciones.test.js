@@ -1,4 +1,4 @@
-/**
+﻿/**
  * T2.1 · La interfaz no usa manejadores en línea: cada control declara su
  * intención con `data-action` y un único oyente delegado la resuelve.
  *
@@ -45,7 +45,7 @@ function accionesDeclaradas(fuente) {
   return [...fuente.matchAll(/data-action="([^"]*)"/g)].map((coincidencia) => coincidencia[1]);
 }
 
-const SCRIPTS = [...HTML_SPA.matchAll(/<script\s+src="([^"]+)"><\/script>/g)].map(
+const SCRIPTS = [...HTML_SPA.matchAll(/<script\s+src="([^"]+)"><\/script\s*>/g)].map(
   (coincidencia) => coincidencia[1]
 );
 
