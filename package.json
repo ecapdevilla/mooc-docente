@@ -47,15 +47,15 @@
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "express-rate-limit": "^7.1.0",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "helmet": "^7.1.0",
     "joi": "^17.11.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
-    "pg": "^8.11.3",
+    "pg": "^8.23.1",
     "saxes": "^6.0.0",
     "swagger-ui-express": "^5.0.1",
-    "yaml": "^2.4.5"
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
