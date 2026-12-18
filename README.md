@@ -89,6 +89,7 @@ El frontend SPA está en `indexInicial.html` y consume la API en `http://localho
 ```bash
 npm test             # Jest (requiere DATABASE_URL y JWT_SECRET; ver base local en docs/arquitectura-frontend.md §8)
 npm run verify       # sintaxis + secretos + audit prod + Jest
+npm run test:e2e     # Playwright + axe (portada, diagnóstico y modal de login; CI usa Chromium)
 npm run check:syntax
 npm run check:secrets
 npm run audit:prod

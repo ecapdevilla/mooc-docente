@@ -30,13 +30,13 @@ Revisión realizada el 2026-12-18 sobre `main` (`be8aacf` + mejoras de esta iter
 | D8 | Datos y migraciones | 4 | 11 migraciones idempotentes, seed, verificación de producción; brecha: sin backup/restore propio en repo |
 | D9 | Integraciones y contratos | 3 | API REST documentada y probada; sin OpenAPI formal |
 | D10 | Seguridad y privacidad | 4 | CSP con `script-src 'self'` y `script-src-attr 'none'`, JWT/bcrypt, rate limit, headers ampliados, secretos escaneados, CodeQL; `style-src` con inline y sin pentest |
-| D11 | UX y accesibilidad | 3 | Diseño responsive y documentado; sin axe automatizado |
+| D11 | UX y accesibilidad | 4 | Diseño responsive y **E2E Playwright + axe 0 violaciones** en portada, modal de login y simulacro diagnóstico; contraste/jerarquía/nombres accesibles corregidos; brecha: vistas autenticadas sin axe E2E |
 | D12 | Rendimiento | 3 | SPA estática pequeña, sin presupuesto de bundle ni medición de campo reciente |
 | D13 | Backups y recuperación | 2 | Backups gestionados de Supabase documentados; sin script/drill propio |
 | D14 | Documentación y agentes | 4 | README, AGENTS, handoff, arquitectura, deploy y evidencias |
 | D15 | Mantenimiento | 3 | Dependabot añadido, contrato de ramas/despliegue; sin SLA formal |
 
-**Total: 51 / 60 = 85,0 % — Avanzado.**
+**Total: 52 / 60 = 86,7 % — Avanzado.**
 
 ## 3.bis Evidencia de cierre de la revisión (2026-12-18)
 - **Correcciones aplicadas tras CodeQL:** fix de sintaxis en `public/js/vistas/admin-control.js` (bloqueaba la carga del script), CORS sin wildcard por defecto, rate limit en rutas HTML, sanitización de logs de error, detección de host Supabase con `URL`, verificación JWT con `HS256` explícito y normalización de Buffer XLSX.
@@ -44,6 +44,7 @@ Revisión realizada el 2026-12-18 sobre `main` (`be8aacf` + mejoras de esta iter
 - **Producción:** deploy `72da826` en https://mooc-docente.vercel.app; `npm run check:prod` ✅ (health, cursos, CSP, cabeceras ampliadas); monitor programado añadido.
 - **Pruebas locales:** PostgreSQL 17 temporal + `db:preparar` + `seed`: **31 suites / 215 pruebas Jest en verde**.
 - **Nota:** no se creó tag nuevo; el último tag existente del repositorio permanece intacto. Los archivos locales sin trackear `docs/formulacion-proyecto.md` y `tmp_check.js` no se tocaron ni se commitearon.
+- **E2E Playwright + axe (2026-12-18):** nuevos `playwright.config.js` y `e2e/public.spec.js` (3 pruebas: portada, simulacro diagnóstico y modal de login) con `@axe-core/playwright`; corregidos contraste (`feature-card p`, `footer-bottom`), jerarquía de encabezados (h2/h3/h4) y nombres accesibles de logos. CI ejecuta `npm run test:e2e` con Chromium; local **3/3** y contra producción **3/3**; deploy `39980b6` verificado con `check:prod` OK; CI `50337931786` ✅ y CodeQL `50337931741` ✅ 0 alertas.
 
 ## 4. Próximos pasos recomendados (no bloqueantes)
 1. Migrar los 55 atributos `style` a clases CSS y retirar `'unsafe-inline'` de `style-src`.
