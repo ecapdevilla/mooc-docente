@@ -84,11 +84,19 @@ Ver `database/schema.sql` para la definición completa.
 
 El frontend SPA está en `indexInicial.html` y consume la API en `http://localhost:3000/api/v1`.
 
-## Testing
+## Testing y verificación
 
 ```bash
-npm test
+npm test             # Jest (requiere DATABASE_URL y JWT_SECRET; ver base local en docs/arquitectura-frontend.md §8)
+npm run verify       # sintaxis + secretos + audit prod + Jest
+npm run check:syntax
+npm run check:secrets
+npm run audit:prod
+npm run check:prod   # verificación de producción (health, cursos, CSP y cabeceras)
 ```
+
+CI en GitHub Actions (`.github/workflows/ci.yml`) ejecuta `npm ci`, `check:syntax`, `check:secrets`, `audit:prod`, SBOM, `db:preparar`, `seed` y Jest sobre PostgreSQL 17. También hay CodeQL, Dependabot y monitor de producción cada 30 min.
+Revisión Playbook v2 y brechas: `docs/AUDITORIA_PLAYBOOK.md`. Política de seguridad: `SECURITY.md`.
 
 ## Estructura del proyecto
 

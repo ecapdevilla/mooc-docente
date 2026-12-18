@@ -122,7 +122,7 @@ function renderAcLeads(leads){
     <td>${acFmtDate(l.creado_en)}</td><td>${acEsc(l.nombre)}</td><td>${acEsc(l.email)}</td><td>${acEsc(l.telefono||'—')}</td>
     <td>${acEsc(l.interes||'—')}</td>
     <td>${acBadge(l.estado_seguimiento||'nuevo', 'ac-badge--'+(l.estado_seguimiento||'nuevo'))}</td>
-    <td title="${acEsc(l.notas_seguimiento||'—').slice(0,40))}${(l.notas_seguimiento||'').length>40?'…':''}</td>
+    <td title="${acEsc(l.notas_seguimiento||'—').slice(0,40)}${(l.notas_seguimiento||'').length>40?'…':''}</td>
     <td>${acEsc(l.fuente||'—')}</td>
     <td class="ac-action-cell"><button class="btn btn-outline btn-sm" type="button" data-action="admin-lead-detail" data-id="${l.id}">Ver</button>
     <select class="ac-inline-select" data-action="admin-lead-status" data-id="${l.id}">

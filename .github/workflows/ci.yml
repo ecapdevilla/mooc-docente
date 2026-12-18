@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Sintaxis, secretos, auditoría, migraciones y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/merito_test_local
+      JWT_SECRET: ci-test-secret-para-jest-1234567890
+      NODE_ENV: test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: merito_test_local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d merito_test_local"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias reproducibles
+        run: npm ci
+      - name: Verificación de sintaxis JS
+        run: npm run check:syntax
+      - name: Escaneo de secretos
+        run: npm run check:secrets
+      - name: Auditoría de dependencias de producción
+        run: npm run audit:prod
+      - name: Generar SBOM (CycloneDX)
+        run: |
+          mkdir -p artifacts
+          npm sbom --omit=dev --sbom-format=cyclonedx > artifacts/sbom.cdx.json
+          node -e "const fs=require('fs');const b=JSON.parse(fs.readFileSync('artifacts/sbom.cdx.json','utf8'));if(b.bomFormat!=='CycloneDX'||!Array.isArray(b.components))process.exit(1);console.log('SBOM CycloneDX componentes:',b.components.length)"
+      - name: Publicar SBOM como artefacto
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom-cyclonedx
+          path: artifacts/sbom.cdx.json
+          retention-days: 30
+      - name: Aplicar esquema y migraciones de base
+        run: npm run db:preparar
+      - name: Cargar datos iniciales (seed)
+        run: npm run seed
+      - name: Pruebas (Jest)
+        run: npm test -- --runInBand

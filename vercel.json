@@ -13,7 +13,14 @@
     {
       "src": "/diagnostico-piloto",
       "dest": "diagnosticoPiloto.html",
-      "headers": { "Cache-Control": "no-store" }
+      "headers": {
+        "Cache-Control": "no-store",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-Permitted-Cross-Domain-Policies": "none",
+        "X-Frame-Options": "SAMEORIGIN"
+      }
     },
     { "src": "/diagnosticoPiloto.js", "dest": "public/diagnosticoPiloto.js" },
     { "src": "/diagnosticoPiloto.css", "dest": "public/diagnosticoPiloto.css" },
@@ -33,7 +40,12 @@
       "headers": {
         "Content-Security-Policy": "script-src-attr 'none';default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "no-referrer"
+        "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-Permitted-Cross-Domain-Policies": "none",
+        "X-Frame-Options": "SAMEORIGIN"
       }
     },
     {
@@ -42,7 +54,12 @@
       "headers": {
         "Content-Security-Policy": "script-src-attr 'none';default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "no-referrer"
+        "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-Permitted-Cross-Domain-Policies": "none",
+        "X-Frame-Options": "SAMEORIGIN"
       }
     }
   ]
