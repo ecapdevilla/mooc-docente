@@ -192,25 +192,18 @@ app.use((err, req, res, next) => {
 
   const status = esCuerpoInvalido ? 400 : err.status || err.statusCode || 500;
   const isDevelopment = process.env.NODE_ENV === 'development';
-  const safeLog = (value, max = 300) => String(value ?? '').replace(/[\r\n\t]/g, ' ').slice(0, max);
-  const logMethod = safeLog(req.method, 10);
-  const logUrl = safeLog(req.originalUrl, 300);
 
   if (status >= 500) {
     console.error('❌ Server error:', err);
   } else if (esCuerpoInvalido) {
     // El mensaje de V8 puede incluir un fragmento literal del cuerpo recibido
     // (`Unexpected token 'C', ..."password":"Clave"... is not valid JSON`), por
-    // eso aquí no se imprime: solo el contexto de la petición y el tamaño.
-    const bytes = Buffer.byteLength(String((err && err.body) || ''));
-
-    console.warn(
-      `⚠️  ${logMethod} ${logUrl} -> ${status}: cuerpo JSON inválido (${bytes} bytes)`
-    );
+    // eso aquí no se imprime: solo el tamaño, sin datos controlados por el cliente.
+    console.warn('⚠️  cuerpo JSON inválido rechazado');
   } else {
-    // Se registra el contexto mínimo: imprimir `err` volcaría el cuerpo
-    // recibido, que puede contener credenciales.
-    console.warn(`⚠️  ${logMethod} ${logUrl} -> ${status}: ${safeLog(err.message)}`);
+    // Se registra un mensaje fijo (sin URL ni err.message controlables por el
+    // cliente) para evitar inyección de logs y no volcar credenciales.
+    console.warn('⚠️  Error HTTP controlado');
   }
 
   res.status(status).json({
